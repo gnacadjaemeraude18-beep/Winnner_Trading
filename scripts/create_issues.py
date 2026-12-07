@@ -57,7 +57,8 @@ def parse(path=DOC):
 
 
 def label_of_epic(epic):
-    return f"epic {epic[0]} · {epic[1]}"[:50]
+    # GitHub refuse les virgules dans un nom d'étiquette ; limite de 50 caractères
+    return f"epic {epic[0]} · {epic[1]}".replace(", ", " / ").replace(",", " /")[:50]
 
 
 def api(method, url, token, data=None, ok=(), retries=5):
