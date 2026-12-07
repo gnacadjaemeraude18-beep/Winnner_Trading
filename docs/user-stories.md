@@ -143,9 +143,9 @@ CA : règle explicite et configurable (ex. le LLM ne peut que confirmer, réduir
 En tant que bot, je veux n'agir que si la confiance dépasse un seuil afin d'éviter le bruit.
 CA : seuil optimisé hors échantillon, pas sur les données de test.
 
-**US-5.4 · Modes de décision configurables** (M · P1)
-En tant que propriétaire, je veux choisir entre bot seul, IA en filtre, confirmation et IA source de signal afin de comparer les approches et de retenir la meilleure.
-CA : mode défini côté serveur (jamais depuis le dashboard) ; défaut = IA en filtre ; aucun mode ne laisse l'IA exécuter seule ; changement de mode journalisé.
+**US-5.4 · Règles de cohabitation bot + IA** (M · P1)
+En tant que propriétaire, je veux que le bot et l'IA tournent ensemble en permanence, avec des règles claires de qui l'emporte, afin de profiter des deux sans qu'aucun ne décide seul.
+CA : table de décision implémentée (accord = taille normale, doute = taille réduite, désaccord = pas de trade, événement majeur = pause) ; seuils configurés côté serveur, jamais depuis le dashboard ; l'IA ne peut jamais exécuter ni élargir un stop ; chaque décision journalise l'avis du bot, celui de l'IA et le résultat.
 
 **US-5.5 · Bot toujours actif en secours** (M · P1)
 En tant que propriétaire, je veux que le bot continue de gérer les positions ouvertes (sorties, stops) même si l'IA est indisponible afin de ne jamais laisser une position sans surveillance.
@@ -208,7 +208,7 @@ En tant que quant, je veux enregistrer les réponses du LLM afin de rejouer un b
 CA : cache clé = (modèle, version du prompt, contexte) ; mode « replay ».
 
 **US-7.6 · Valeur ajoutée du LLM** (M · P1)
-En tant que propriétaire, je veux comparer : règles seules, LLM seul, hybride, et simple « acheter et garder » afin de prouver que le LLM apporte quelque chose.
+En tant que propriétaire, je veux comparer, comme points de référence : bot seul, IA seule, bot + IA, et simple « acheter et garder » afin de prouver que le LLM apporte quelque chose.
 CA : tableau comparatif net de frais ; décision « on garde le LLM » fondée sur ces chiffres.
 
 **US-7.7 · Évaluation de la qualité des avis** (S · P1)

@@ -28,10 +28,11 @@ flowchart LR
         F["Données et indicateurs"] --> BOT["Bot à règles<br/>signal déterministe"]
         F --> IA["Agent IA / LLM<br/>avis structuré"]
         N["Actualités et calendrier macro"] --> IA
-        BOT --> H["Décideur hybride<br/>mode configurable"]
+        BOT --> H["Décideur hybride<br/>règles de cohabitation"]
         IA --> H
         H --> R["Moteur de risque<br/>veto, lots, stops, limites"]
         R --> X["Exécution"]
+    DB -- "positions, historique" --> IA
         X --> DB[("PostgreSQL / Redis<br/>historique, état, alertes")]
     end
 
@@ -51,21 +52,40 @@ flowchart LR
 1. **Données et indicateurs** : prix, indicateurs, régime de marché. Tout est daté, sans fuite du futur.
 2. **Bot à règles** : produit un signal déterministe (mêmes prix, même signal). Il gère aussi les sorties des positions ouvertes.
 3. **Agent IA (LLM)** : lit prix récents, indicateurs, actualités et calendrier, puis rend un **avis structuré** (direction, confiance, raisons). Il n'a accès à aucun outil d'exécution.
-4. **Décideur hybride** : combine signal du bot et avis de l'IA selon un **mode** configuré côté serveur.
+4. **Décideur hybride** : combine le signal du bot et l'avis de l'IA selon les **règles de cohabitation** ci-dessous, configurées côté serveur.
 5. **Moteur de risque** : calcule la taille de lot selon le % de risque, impose le stop-loss et les limites de perte. Il peut **refuser** toute décision.
 6. **Exécution** : envoie l'ordre au Bridge, attend la confirmation.
 7. **Mémoire et notifications** : PostgreSQL (historique complet), Redis (état temps réel), alertes.
 
-## Modes de décision
+## Cohabitation du bot et de l'IA
 
-| Mode | Fonctionnement | Risque |
+**Les deux tournent en permanence.** Aucun des deux n'est un « mode » que l'on active ou coupe : chacun a un rôle fixe.
+
+| | Bot à règles | Agent IA (LLM) |
 |---|---|---|
-| **A. Bot seul** | Le bot décide, l'IA est ignorée. Sert de référence. | Faible |
-| **B. IA en filtre** (par défaut) | Le bot propose, l'IA peut seulement **bloquer ou réduire** | Faible |
-| **C. Confirmation** | On n'agit que si le bot et l'IA sont d'accord | Faible |
-| **D. IA source de signal** | L'IA propose, le bot valide avec ses règles | Moyen |
+| **Rôle** | Exécutant et gardien : entrées par règles, sorties, stops, discipline | Analyste : contexte, actualités, événements, avis motivé |
+| **Nature** | Déterministe, prévisible | Probabiliste, explicable en texte |
+| **Peut** | Proposer et gérer des trades | Confirmer, réduire, bloquer, signaler un risque, proposer un setup |
+| **Ne peut pas** | Comprendre une actualité | Exécuter un ordre, élargir un stop |
 
-Pas de mode « IA autonome » : l'IA ne décide jamais seule. Le mode se règle dans la configuration serveur, **pas depuis le dashboard** (qui n'a que Start/Stop et % de risque). Le mode retenu doit avoir fait ses preuves en backtest face aux autres (US-7.6).
+### Qui l'emporte, selon la situation
+
+| Situation | Résultat |
+|---|---|
+| Bot signale un achat, IA d'accord (confiance au-dessus du seuil) | Trade à taille normale |
+| Bot signale un achat, IA incertaine ou neutre | Trade à **taille réduite** |
+| Bot signale un achat, IA contre (confiance au-dessus du seuil) | **Pas de trade** |
+| Bot neutre, IA propose un setup | Entrée seulement si les **conditions de validation du bot** sont remplies (tendance, volatilité, spread), à taille réduite |
+| Position ouverte | Le **bot** gère sorties et stops. L'IA peut recommander de resserrer, réduire ou clôturer, jamais d'élargir un stop |
+| Événement majeur annoncé (banque centrale, emploi) | **Pause** des nouvelles entrées, décidée par le calendrier ou l'IA |
+| IA indisponible ou sortie invalide | Pas de nouvelle entrée ; le bot continue de gérer les positions ouvertes |
+| Bot en erreur | Arrêt des nouvelles entrées et alerte ; l'IA seule ne peut jamais trader |
+| Dans tous les cas | Le **moteur de risque** peut refuser (veto) |
+
+Les seuils (confiance, réduction de taille) sont configurés côté serveur, pas depuis le dashboard.
+
+### Comment on vérifie que la cohabitation est utile
+En backtest, on compare quatre variantes : **bot seul**, **IA seule**, **bot + IA** et simple « acheter et garder » (US-7.6). Ce ne sont pas des modes de production, ce sont des points de comparaison. La cohabitation n'est conservée que si elle fait mieux, nette de frais.
 
 ## Règles de conception
 
@@ -97,7 +117,7 @@ La plateforme (bot + IA) reste, elle, sur un serveur cloud.
 | PostgreSQL / Redis | à faire (US-13.6, US-13.7) |
 | Dashboard | à faire (US-13.8 à 13.11) |
 | Agent IA (LLM) | à faire (Epic 4) |
-| Décideur hybride et modes A à D | à faire (Epic 5) |
+| Décideur hybride et règles de cohabitation | à faire (Epic 5) |
 
 ## Limites actuelles du code (à lever avant le réel)
 
