@@ -60,20 +60,36 @@ def label_of_epic(epic):
     return f"epic {epic[0]} · {epic[1]}"[:50]
 
 
-def api(method, url, token, data=None):
-    req = urllib.request.Request(
-        url,
-        method=method,
-        data=json.dumps(data).encode() if data is not None else None,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
-    )
-    with urllib.request.urlopen(req) as r:
-        return json.loads(r.read() or b"null")
+def api(method, url, token, data=None, ok=(), retries=5):
+    """Appelle l'API GitHub. Relance si limite de débit ou erreur serveur ; affiche le détail des erreurs."""
+    for attempt in range(retries):
+        req = urllib.request.Request(
+            url,
+            method=method,
+            data=json.dumps(data).encode() if data is not None else None,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req) as r:
+                return json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")
+            if e.code in ok:
+                return None
+            retry_after = e.headers.get("Retry-After")
+            limited = e.code == 429 or (e.code == 403 and (retry_after or "rate limit" in body.lower()))
+            if (limited or e.code >= 500) and attempt < retries - 1:
+                wait = int(retry_after) if retry_after else 60 * (attempt + 1)
+                print(f"::warning::HTTP {e.code} sur {method} {url} : nouvelle tentative dans {wait}s")
+                time.sleep(wait)
+                continue
+            print(f"::error::{method} {url} -> HTTP {e.code} : {body[:600]}")
+            raise
 
 
 def paged(url, token):
@@ -106,11 +122,7 @@ def main():
     labels = {(label_of_epic(s["epic"]), EPIC_COLOR) for s in stories}
     labels |= set(PRIORITY.values())
     for name, color in sorted(labels):
-        try:
-            api("POST", f"{base}/labels", token, {"name": name, "color": color})
-        except urllib.error.HTTPError as e:
-            if e.code != 422:  # 422 = existe déjà
-                raise
+        api("POST", f"{base}/labels", token, {"name": name, "color": color}, ok=(422,))  # 422 = existe déjà
 
     milestones = {m["title"]: m["number"] for m in paged(f"{base}/milestones?state=all", token)}
     for title in PHASES.values():
@@ -119,6 +131,7 @@ def main():
 
     existing = " ".join(i["title"] for i in paged(f"{base}/issues?state=all", token) if "pull_request" not in i)
     created = skipped = 0
+    failed = []
     for s in stories:
         if f"{s['id']} " in existing + " ":
             skipped += 1
@@ -128,20 +141,25 @@ def main():
             f"Epic {s['epic'][0]} · {s['epic'][1]}  \n"
             f"Source : [`docs/user-stories.md`](../blob/main/docs/user-stories.md)"
         )
-        api(
-            "POST",
-            f"{base}/issues",
-            token,
-            {
-                "title": f"{s['id']} · {s['title']}",
-                "body": body,
-                "labels": [label_of_epic(s["epic"]), PRIORITY[s["priority"]][0]],
-                "milestone": milestones[PHASES[s["phase"]]],
-            },
-        )
-        created += 1
-        time.sleep(1.2)  # évite la limite anti-abus de GitHub
-    print(f"{created} issues créées, {skipped} déjà existantes")
+        try:
+            api(
+                "POST",
+                f"{base}/issues",
+                token,
+                {
+                    "title": f"{s['id']} · {s['title']}",
+                    "body": body,
+                    "labels": [label_of_epic(s["epic"]), PRIORITY[s["priority"]][0]],
+                    "milestone": milestones[PHASES[s["phase"]]],
+                },
+            )
+            created += 1
+        except urllib.error.HTTPError:
+            failed.append(s["id"])
+        time.sleep(3)  # rythme lent : évite la limite anti-abus de GitHub
+    print(f"{created} issues créées, {skipped} déjà existantes, {len(failed)} en échec")
+    if failed:
+        sys.exit(f"Échec pour : {', '.join(failed)} (relancer le workflow : il reprend où il s'est arrêté)")
 
 
 if __name__ == "__main__":
