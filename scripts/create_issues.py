@@ -88,6 +88,7 @@ def paged(url, token):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     stories = parse()
     if not stories:
