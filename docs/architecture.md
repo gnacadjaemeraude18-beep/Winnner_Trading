@@ -69,3 +69,10 @@ La plateforme IA reste, elle, sur un serveur cloud.
 | PostgreSQL / Redis | à faire (US-13.6, US-13.7) |
 | Dashboard | à faire (US-13.8 à 13.11) |
 | Couche LLM | à faire (Epic 4) |
+
+## Limites actuelles du code (à lever avant le réel)
+
+- **Achat seulement** : un signal de vente ferme la position, il n'ouvre pas de vente à découvert. Or le LLM et XAUUSD permettent le long et le short.
+- **Quantités en unités**, pas en lots : la conversion dépend de l'instrument (US-13.12).
+- **Frais en pourcentage** : un broker MT5 facture un spread et souvent une commission par lot.
+- **Aucune couche LLM, Bridge, base de données ni dashboard** pour l'instant.

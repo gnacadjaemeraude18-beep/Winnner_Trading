@@ -2,7 +2,7 @@
 
 Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, avec des stratégies à règles et, plus tard, des signaux issus de modèles d'IA.
 
-> ⚠️ **Dépôt privé.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.
+> ⚠️ **Projet personnel.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.
 > Pour l'instant seul le mode simulation (`paper`) est implémenté : aucun ordre réel n'est envoyé.
 
 ## Objectifs
@@ -50,7 +50,7 @@ Copier `config/config.example.yaml` en `config/config.yaml` et `.env.example` en
 ## Principes
 
 - **Paper trading d'abord.** Le mode réel n'est activé qu'après des semaines de simulation concluantes, avec un petit capital au départ.
-- **Les secrets restent hors du dépôt** : clés d'API dans `.env`, jamais commitées.
+- **Les secrets restent hors du dépôt** : clé LLM, secret du Bridge et base de données dans `.env`, jamais commités. Les identifiants du compte broker restent dans MetaTrader 5, sur le VPS.
 - **Le risque avant le signal** : chaque ordre passe par `risk.py`.
 - **Tout est testé** : une règle de stratégie sans test n'est pas fiable.
 

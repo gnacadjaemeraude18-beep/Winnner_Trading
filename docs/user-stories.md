@@ -18,7 +18,7 @@ En tant que développeur, je veux que les tests et le linter tournent à chaque 
 CA : workflow GitHub Actions avec `pytest` + `ruff` ; échec bloquant ; badge dans le README.
 
 **US-0.2 · Gestion des secrets** (M · P0)
-En tant que propriétaire, je veux que les clés d'API (exchange, LLM, données) soient hors du code afin d'éviter toute fuite.
+En tant que propriétaire, je veux que les secrets (clé LLM, données, secret du Bridge, base de données) soient hors du code ; les identifiants du compte broker restent dans MT5 afin d'éviter toute fuite.
 CA : lecture depuis variables d'environnement / gestionnaire de secrets ; `.env` ignoré ; scan de secrets en CI ; aucune clé dans l'historique git.
 
 **US-0.3 · Configuration par environnement** (M · P0)
@@ -38,7 +38,7 @@ CA : `docker build && docker run` lance les tests.
 ## Epic 1 : Données de marché
 
 **US-1.1 · Historique OHLCV** (M · P1)
-En tant que quant, je veux télécharger des bougies historiques d'un exchange afin de backtester sur des données réelles.
+En tant que quant, je veux télécharger des bougies historiques du broker (via MT5) afin de backtester sur des données réelles.
 CA : source MT5 (via le Bridge) ou fichiers exportés ; paramètres symbole (ex. XAUUSD) / timeframe / période ; pagination et reprise sur erreur ; stockage hors dépôt.
 
 **US-1.2 · Qualité des données** (M · P1)
@@ -47,7 +47,7 @@ CA : rapport de qualité ; comblement ou rejet documenté ; tests sur jeux défe
 
 **US-1.3 · Flux temps réel** (M · P2)
 En tant que bot, je veux recevoir les prix en continu afin de réagir à la clôture de chaque bougie.
-CA : WebSocket avec reconnexion automatique ; détection de flux figé (alerte si aucune donnée depuis N secondes).
+CA : flux fourni par le Bridge MT5 (US-13.1) ; alerte si aucune donnée depuis N secondes.
 
 **US-1.4 · Horodatage sans fuite du futur** (M · P1)
 En tant que quant, je veux que chaque donnée porte son heure de **disponibilité** afin que le backtest n'utilise jamais une information pas encore publiée.
@@ -69,8 +69,8 @@ CA : respect des conditions d'utilisation des API ; filtrage spam et bots.
 En tant que bot, je veux connaître les événements à venir (taux, inflation, emploi) afin de réduire le risque autour de leur publication.
 CA : liste d'événements avec niveau d'importance ; règle « ne pas ouvrir de position X minutes avant ».
 
-**US-2.4 · Données on-chain / dérivés** (C · P4)
-En tant que quant, je veux le funding rate, l'open interest et les flux d'échanges afin d'enrichir le contexte.
+**US-2.4 · Données de contexte de l'or** (C · P4)
+En tant que quant, je veux les rendements réels américains, le dollar index (DXY) et le positionnement COT afin d'enrichir le contexte.
 CA : champs ajoutés au contexte fourni au LLM, avec tests de non-fuite.
 
 **US-2.5 · Archivage versionné des données** (S · P1)
@@ -142,7 +142,7 @@ En tant que bot, je veux n'agir que si la confiance dépasse un seuil afin d'év
 CA : seuil optimisé hors échantillon, pas sur les données de test.
 
 **US-5.3 · Arbitrage multi-actifs** (C · P4)
-En tant que bot, je veux gérer plusieurs paires avec un capital partagé afin de diversifier.
+En tant que bot, je veux gérer plusieurs instruments avec un capital partagé afin de diversifier.
 CA : limites d'exposition globales et par actif.
 
 ---
@@ -155,7 +155,7 @@ CA : `risk.position_size` testé (déjà en place).
 
 **US-6.2 · Stop-loss obligatoire** (M · P1)
 En tant que propriétaire, je veux qu'aucune position n'existe sans stop afin de plafonner la perte.
-CA : ordre refusé si le stop est absent ; stop placé côté exchange en réel.
+CA : ordre refusé si le stop est absent ; stop placé côté broker en réel.
 
 **US-6.3 · Limites de perte** (M · P1)
 En tant que propriétaire, je veux des limites de perte journalière, hebdomadaire et de drawdown maximal afin de stopper le bot en cas de dérive.
@@ -179,7 +179,7 @@ CA : écart maximal configurable ; alerte.
 
 **US-7.1 · Réalisme des coûts** (M · P1)
 En tant que quant, je veux frais, spread et glissement dans le backtest afin de ne pas surestimer les gains.
-CA : paramètres par exchange ; résultats « bruts » et « nets » affichés.
+CA : paramètres par broker et par instrument (spread, commission, glissement) ; résultats « bruts » et « nets » affichés.
 
 **US-7.2 · Validation walk-forward** (M · P1)
 En tant que quant, je veux entraîner / régler sur une période et tester sur la suivante afin de détecter le surapprentissage.
@@ -237,12 +237,12 @@ CA : durée minimale (ex. 4 à 8 semaines), nombre minimal de trades, drawdown m
 En tant que bot, je veux passer des ordres sur le compte broker, via le MT5 Bridge, afin de trader pour de vrai.
 CA : même interface que `PaperBroker` ; ordres limite par défaut ; gestion des rejets et des exécutions partielles.
 
-**US-9.2 · Clés d'API à droits minimaux** (M · P3)
-En tant que propriétaire, je veux des clés limitées au trading (sans retrait) et restreintes par IP afin de limiter les dégâts en cas de fuite.
-CA : vérifié à la mise en service ; rotation documentée.
+**US-9.2 · Identifiants broker isolés** (M · P3)
+En tant que propriétaire, je veux que les identifiants du compte broker restent dans MT5 sur le VPS, jamais dans la plateforme ni le dashboard, afin de limiter les dégâts en cas de fuite.
+CA : mot de passe investisseur (lecture seule) pour tout outil qui n'a pas à trader ; accès au VPS restreint par IP et 2FA ; vérifié à la mise en service ; rotation documentée.
 
 **US-9.3 · Réconciliation** (M · P3)
-En tant que bot, je veux comparer régulièrement mes positions et soldes internes à ceux de l'exchange afin de détecter toute divergence.
+En tant que bot, je veux comparer régulièrement mes positions et soldes internes à ceux du broker afin de détecter toute divergence.
 CA : écart → alerte et arrêt des nouvelles positions.
 
 **US-9.4 · Idempotence des ordres** (M · P3)
@@ -257,13 +257,13 @@ CA : paliers et conditions de passage écrits à l'avance ; capital initial déf
 
 ## Epic 10 : Surveillance et alertes
 
-**US-10.1 · Alertes** (M · P2)
-En tant que propriétaire, je veux être prévenu (Telegram, e-mail, SMS) en cas d'ordre, d'erreur, de limite atteinte ou de flux figé.
+**US-10.1 · Canaux d'alerte externes** (M · P2)
+En tant que propriétaire, je veux être prévenu (Telegram, e-mail, SMS) en cas d'ordre, d'erreur, de limite atteinte ou de flux figé, en complément de l'affichage dans le dashboard (US-13.11).
 CA : niveaux d'alerte ; accusé de réception pour les alertes critiques.
 
-**US-10.2 · Tableau de bord** (S · P2)
-En tant que propriétaire, je veux voir capital, positions, performance, décisions du LLM et coûts afin de suivre le système d'un coup d'œil.
-CA : accessible en ligne, protégé par authentification.
+**US-10.2 · Contenu du dashboard** (S · P2)
+En tant que propriétaire, je veux, en plus du contenu de base (US-13.8), voir les décisions du LLM avec leur raisonnement et les coûts d'API afin de suivre le système d'un coup d'œil.
+CA : accessible en ligne, authentification forte ; lecture seule (US-13.8).
 
 **US-10.3 · Supervision de la santé** (M · P2)
 En tant qu'exploitant, je veux des contrôles de vie (heartbeat) et un redémarrage automatique afin que le bot ne reste jamais muet sans qu'on le sache.
@@ -278,7 +278,7 @@ CA : comparaison glissante performance réelle vs attendue ; seuil d'alerte.
 ## Epic 11 : Sécurité, conformité, gouvernance
 
 **US-11.1 · Sécurité de l'accès** (M · P3)
-En tant que propriétaire, je veux une authentification forte (2FA) sur le compte exchange, GitHub et l'hébergement afin de protéger les fonds.
+En tant que propriétaire, je veux une authentification forte (2FA) sur le compte broker, GitHub et l'hébergement afin de protéger les fonds.
 
 **US-11.2 · Journal d'audit immuable** (S · P3)
 En tant que propriétaire, je veux conserver la trace de chaque décision et modification de configuration afin de pouvoir rendre des comptes.
@@ -288,7 +288,7 @@ En tant que propriétaire, je veux exporter l'historique des opérations afin de
 CA : export CSV de tous les trades avec dates, prix, frais.
 
 **US-11.4 · Cadre réglementaire** (S · P3)
-En tant que propriétaire, je veux vérifier les règles applicables à mon exchange et à mon pays afin de trader en conformité.
+En tant que propriétaire, je veux vérifier les règles applicables à mon broker et à mon pays afin de trader en conformité.
 CA : note documentée dans `docs/`.
 
 **US-11.5 · Revue humaine des changements** (S · P3)
@@ -371,7 +371,7 @@ CA : délai configurable ; reprise uniquement après confirmation de la réconci
 1. **P0** : US-0.1 à 0.5 (CI, secrets, config, logs).
 2. **P1** : données (Epic 1 et 2.1), indicateurs, couche LLM (Epic 4), décision hybride (Epic 5), risque (Epic 6), puis backtest rigoureux (Epic 7). **Pas de passage à P2 tant que US-7.6 ne montre pas un gain net de frais.**
 3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13).
-4. **P3** : exécution réelle via le Bridge (US-13.2), broker réel, clés restreintes, réconciliation, capital minimal, montée par paliers.
+4. **P3** : exécution réelle via le Bridge (US-13.2), identifiants broker isolés (US-9.2), réconciliation, capital minimal, montée par paliers.
 5. **P4** : amélioration continue.
 
 > Aucun résultat de backtest ne garantit un gain futur. Le critère de passage au réel est le comportement en paper trading, pas la beauté d'une courbe historique.

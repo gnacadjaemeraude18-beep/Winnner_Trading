@@ -4,6 +4,7 @@
 - [x] Stratégie à règles : croisement de moyennes mobiles
 - [x] Broker simulé et moteur de backtest
 - [ ] Chargement de données historiques réelles (MT5 / fichiers)
+- [ ] Adapter le moteur à XAUUSD : lots, spread et commission, ventes à découvert
 - [ ] Frais, glissement (slippage) et stop-loss dans le backtest
 - [ ] Validation walk-forward et séparation entraînement/test
 - [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme IA 24h/24
@@ -12,4 +13,3 @@
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
 - [ ] Couche IA : modèle de signal, évalué hors échantillon
-- [ ] Tableau de bord des résultats

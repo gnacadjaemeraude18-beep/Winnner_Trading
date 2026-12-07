@@ -1,4 +1,4 @@
-"""Broker simulé : argent fictif, aucune connexion à un exchange."""
+"""Broker simulé : argent fictif, aucune connexion à MT5 ni au broker."""
 
 
 class PaperBroker:
