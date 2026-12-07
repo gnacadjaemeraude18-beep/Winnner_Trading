@@ -30,7 +30,7 @@ docs/                   # Architecture et feuille de route
 config/                 # Exemple de configuration
 ```
 
-Détails dans [docs/architecture.md](docs/architecture.md) et [docs/roadmap.md](docs/roadmap.md).
+Détails dans [docs/architecture.md](docs/architecture.md) et [docs/roadmap.md](docs/roadmap.md) ; backlog complet dans [docs/user-stories.md](docs/user-stories.md).
 
 ## Démarrage
 
