@@ -1,0 +1,15 @@
+# Copier en config/config.yaml
+mode: paper            # seul "paper" est supporté
+symbol: BTC/USDT
+timeframe: 1h
+initial_cash: 10000
+fee_rate: 0.001        # 0,1 % par ordre
+
+strategy:
+  name: sma_cross
+  fast: 20
+  slow: 50
+
+risk:
+  risk_per_trade: 0.01   # 1 % du capital risqué par trade
+  stop_loss_pct: 0.02    # stop à 2 % sous l'entrée
