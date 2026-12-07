@@ -1,6 +1,6 @@
 # Winnner_Trading
 
-Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, avec des stratégies à règles et, plus tard, des signaux issus de modèles d'IA.
+Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, en **approche hybride** : un **bot à règles** (discipline) et une **IA / LLM** (lecture du contexte) travaillent ensemble, sous le contrôle d'un moteur de risque indépendant.
 
 > ⚠️ **Projet personnel.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.
 > Pour l'instant seul le mode simulation (`paper`) est implémenté : aucun ordre réel n'est envoyé.
@@ -11,13 +11,13 @@ Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **pa
 2. Le valider avec un **backtest honnête** (frais, pas de fuite de données, séparation entraînement/test).
 3. Le faire tourner en **paper trading** pendant plusieurs semaines.
 4. Passer au **trading réel** avec un petit capital et des limites de risque strictes.
-5. Ajouter ensuite une **couche IA** qui produit un signal, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
+5. Ajouter une **IA (LLM)** qui donne un avis, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
 
 ## Architecture
 
 ![Architecture](docs/architecture.png)
 
-Broker → MetaTrader 5 + Bridge → plateforme IA (cloud / VPS) → dashboard en lecture seule. Le code ci-dessous est la partie déjà en place (stratégies, risque, backtest, paper).
+Broker → MetaTrader 5 + Bridge → plateforme bot + IA (cloud / VPS) → dashboard en lecture seule. Le code ci-dessous est la partie déjà en place (stratégies, risque, backtest, paper).
 
 ```
 src/winner_trading/

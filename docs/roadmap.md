@@ -7,9 +7,10 @@
 - [ ] Adapter le moteur à XAUUSD : lots, spread et commission, ventes à découvert
 - [ ] Frais, glissement (slippage) et stop-loss dans le backtest
 - [ ] Validation walk-forward et séparation entraînement/test
-- [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme IA 24h/24
+- [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme bot + IA 24h/24
 - [ ] PostgreSQL, Redis et dashboard lecture seule (Start/Stop, % de risque borné)
 - [ ] Paper trading en continu avec journal des ordres
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
-- [ ] Couche IA : modèle de signal, évalué hors échantillon
+- [ ] Agent IA (LLM) : avis structuré, évalué hors échantillon
+- [ ] Décideur hybride bot + IA (modes A à D), comparé en backtest

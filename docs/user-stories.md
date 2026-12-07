@@ -2,7 +2,7 @@
 
 Backlog pour passer du squelette actuel à un système de trading assisté par LLM, jusqu'au réel.
 
-**Principe directeur :** le LLM est un **analyste** qui produit un avis structuré. Il ne passe **jamais** d'ordre lui-même. Toute décision traverse un moteur de risque déterministe, indépendant du LLM, qui peut la refuser.
+**Principe directeur :** le système est **hybride** (bot à règles + IA). Le LLM est un **analyste** qui produit un avis structuré. Il ne passe **jamais** d'ordre lui-même. Toute décision traverse un moteur de risque déterministe, indépendant du LLM, qui peut la refuser.
 
 **Priorités (MoSCoW) :** M = indispensable · S = important · C = souhaitable
 **Phases :** P0 fondations · P1 backtest · P2 paper trading · P3 réel limité · P4 amélioration continue
@@ -133,7 +133,7 @@ CA : raisonnement et facteurs stockés avec chaque signal et visibles dans le ta
 
 ---
 
-## Epic 5 : Décision hybride (règles + LLM)
+## Epic 5 : Décision hybride (bot à règles + IA)
 
 **US-5.1 · Agrégation des signaux** (M · P1)
 En tant que bot, je veux combiner signaux à règles et avis du LLM afin de décider plus finement qu'avec l'un seul.
@@ -142,6 +142,14 @@ CA : règle explicite et configurable (ex. le LLM ne peut que confirmer, réduir
 **US-5.2 · Seuil de confiance** (M · P1)
 En tant que bot, je veux n'agir que si la confiance dépasse un seuil afin d'éviter le bruit.
 CA : seuil optimisé hors échantillon, pas sur les données de test.
+
+**US-5.4 · Modes de décision configurables** (M · P1)
+En tant que propriétaire, je veux choisir entre bot seul, IA en filtre, confirmation et IA source de signal afin de comparer les approches et de retenir la meilleure.
+CA : mode défini côté serveur (jamais depuis le dashboard) ; défaut = IA en filtre ; aucun mode ne laisse l'IA exécuter seule ; changement de mode journalisé.
+
+**US-5.5 · Bot toujours actif en secours** (M · P1)
+En tant que propriétaire, je veux que le bot continue de gérer les positions ouvertes (sorties, stops) même si l'IA est indisponible afin de ne jamais laisser une position sans surveillance.
+CA : IA en panne ou sortie invalide → aucune nouvelle position, gestion des positions existantes par les règles ; alerte envoyée.
 
 **US-5.3 · Arbitrage multi-actifs** (C · P4)
 En tant que bot, je veux gérer plusieurs instruments avec un capital partagé afin de diversifier.
