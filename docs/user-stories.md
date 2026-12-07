@@ -39,7 +39,7 @@ CA : `docker build && docker run` lance les tests.
 
 **US-1.1 · Historique OHLCV** (M · P1)
 En tant que quant, je veux télécharger des bougies historiques d'un exchange afin de backtester sur des données réelles.
-CA : connecteur (ex. ccxt) ; paramètres symbole / timeframe / période ; pagination et reprise sur erreur ; stockage local en Parquet hors dépôt.
+CA : source MT5 (via le Bridge) ou fichiers exportés ; paramètres symbole (ex. XAUUSD) / timeframe / période ; pagination et reprise sur erreur ; stockage hors dépôt.
 
 **US-1.2 · Qualité des données** (M · P1)
 En tant que quant, je veux détecter trous, doublons et valeurs aberrantes afin de ne pas entraîner ni tester sur des données fausses.
@@ -234,7 +234,7 @@ CA : durée minimale (ex. 4 à 8 semaines), nombre minimal de trades, drawdown m
 ## Epic 9 : Exécution réelle
 
 **US-9.1 · Broker réel** (M · P3)
-En tant que bot, je veux passer des ordres sur un exchange afin de trader pour de vrai.
+En tant que bot, je veux passer des ordres sur le compte broker, via le MT5 Bridge, afin de trader pour de vrai.
 CA : même interface que `PaperBroker` ; ordres limite par défaut ; gestion des rejets et des exécutions partielles.
 
 **US-9.2 · Clés d'API à droits minimaux** (M · P3)
@@ -310,12 +310,68 @@ CA : suggestions soumises à validation humaine, jamais appliquées automatiquem
 
 ---
 
+## Epic 13 : MT5 Bridge, plateforme et dashboard
+
+Voir le schéma dans [architecture.md](architecture.md).
+
+**US-13.1 · Bridge : remontée des prix** (M · P2)
+En tant que plateforme, je veux recevoir les prix de MT5 en continu afin d'analyser le marché.
+CA : ticks et bougies envoyés avec leur heure ; reconnexion automatique ; détection de flux figé.
+
+**US-13.2 · Bridge : exécution des ordres** (M · P3)
+En tant que plateforme, je veux envoyer un ordre au Bridge et recevoir sa confirmation afin de savoir s'il est exécuté, partiel ou rejeté.
+CA : identifiant unique par ordre (idempotence) ; stop-loss joint à l'ordre ; accusé de réception obligatoire ; refus explicite remonté.
+
+**US-13.3 · Bridge : envoi des logs** (M · P2)
+En tant qu'exploitant, je veux que le Bridge envoie ses logs (connexion MT5, ordres, erreurs) afin de tout voir au même endroit.
+
+**US-13.4 · Canal Bridge ↔ plateforme sécurisé** (M · P2)
+En tant que propriétaire, je veux un canal chiffré et authentifié afin que personne ne puisse envoyer un faux ordre.
+CA : TLS + secret ou clé par appareil ; connexion initiée **depuis** le Bridge (aucun port ouvert côté MT5) ; ordres signés ou numérotés pour empêcher le rejeu.
+
+**US-13.5 · Hébergement de MT5 sur VPS Windows** (M · P2)
+En tant que propriétaire, je veux faire tourner MT5 et le Bridge sur un VPS Windows afin que le bot trade 24h/24 sans dépendre de mon PC.
+CA : démarrage automatique de MT5 et du Bridge ; supervision ; accès distant protégé.
+
+**US-13.6 · Historique dans PostgreSQL** (M · P2)
+En tant que propriétaire, je veux que signaux, décisions, ordres, positions et logs soient sauvegardés afin de ne rien perdre.
+CA : schéma versionné (migrations) ; sauvegardes automatiques testées par restauration.
+
+**US-13.7 · État temps réel dans Redis** (S · P2)
+En tant que plateforme, je veux un état rapide (dernier prix, position, statut Start/Stop, % de risque) afin de décider sans latence.
+CA : l'état fait foi dans PostgreSQL ; Redis se reconstruit après un redémarrage.
+
+**US-13.8 · Dashboard en lecture seule** (M · P2)
+En tant que propriétaire, je veux voir solde, ordres et positions, décisions de l'IA, performances, logs et notifications afin de suivre le système.
+CA : aucune connexion au broker ; aucune action d'ordre disponible ; authentification forte (2FA).
+
+**US-13.9 · Start / Stop de l'IA** (M · P2)
+En tant que propriétaire, je veux démarrer et arrêter l'IA depuis le dashboard afin de garder la main.
+CA : « Stop » = plus aucune nouvelle position, les stops existants restent actifs ; la fermeture d'urgence des positions est un bouton distinct (coupe-circuit, US-6.5) ; chaque action est journalisée.
+
+**US-13.10 · Réglage du % de risque avec plafond serveur** (M · P2)
+En tant que propriétaire, je veux régler le % de capital risqué par trade afin d'adapter ma prudence.
+CA : valeur bornée par un maximum codé côté plateforme, non modifiable depuis le dashboard ; changement journalisé et appliqué aux **prochains** trades ; valeur invalide refusée.
+
+**US-13.11 · Alertes et notifications** (S · P2)
+En tant que propriétaire, je veux voir et recevoir les alertes (Bridge muet, limite atteinte, rejet d'ordre) afin de réagir vite.
+
+**US-13.12 · Taille de lot depuis le % de risque** (M · P2)
+En tant que plateforme, je veux convertir le % de risque en lots selon l'instrument afin de respecter le risque voulu.
+CA : prend en compte taille de contrat, valeur du point, lot minimum et pas de lot du broker (ex. XAUUSD) ; arrondi vers le bas ; ordre refusé si le lot minimum dépasse le risque autorisé.
+
+**US-13.13 · Heartbeat et mode dégradé** (M · P2)
+En tant que plateforme, je veux détecter l'absence de nouvelles du Bridge afin de ne plus envoyer d'ordre et d'alerter.
+CA : délai configurable ; reprise uniquement après confirmation de la réconciliation (US-9.3).
+
+---
+
 ## Ordre de réalisation conseillé
 
 1. **P0** : US-0.1 à 0.5 (CI, secrets, config, logs).
 2. **P1** : données (Epic 1 et 2.1), indicateurs, couche LLM (Epic 4), décision hybride (Epic 5), risque (Epic 6), puis backtest rigoureux (Epic 7). **Pas de passage à P2 tant que US-7.6 ne montre pas un gain net de frais.**
-3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4).
-4. **P3** : broker réel, clés restreintes, réconciliation, capital minimal, montée par paliers.
+3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13).
+4. **P3** : exécution réelle via le Bridge (US-13.2), broker réel, clés restreintes, réconciliation, capital minimal, montée par paliers.
 5. **P4** : amélioration continue.
 
 > Aucun résultat de backtest ne garantit un gain futur. Le critère de passage au réel est le comportement en paper trading, pas la beauté d'une courbe historique.

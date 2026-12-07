@@ -3,11 +3,13 @@
 - [x] Squelette du projet, configuration, tests
 - [x] Stratégie à règles : croisement de moyennes mobiles
 - [x] Broker simulé et moteur de backtest
-- [ ] Chargement de données historiques réelles (exchange / fichiers)
+- [ ] Chargement de données historiques réelles (MT5 / fichiers)
 - [ ] Frais, glissement (slippage) et stop-loss dans le backtest
 - [ ] Validation walk-forward et séparation entraînement/test
+- [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme IA 24h/24
+- [ ] PostgreSQL, Redis et dashboard lecture seule (Start/Stop, % de risque borné)
 - [ ] Paper trading en continu avec journal des ordres
-- [ ] Broker réel (exchange) : clés d'API à droits limités, pas de retrait, limites de perte journalière
+- [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
 - [ ] Couche IA : modèle de signal, évalué hors échantillon
 - [ ] Tableau de bord des résultats

@@ -15,6 +15,10 @@ Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **pa
 
 ## Architecture
 
+![Architecture](docs/architecture.png)
+
+Broker → MetaTrader 5 + Bridge → plateforme IA (cloud / VPS) → dashboard en lecture seule. Le code ci-dessous est la partie déjà en place (stratégies, risque, backtest, paper).
+
 ```
 src/winner_trading/
 ├── config.py           # Chargement de la configuration (YAML + variables d'environnement)
@@ -30,7 +34,7 @@ docs/                   # Architecture et feuille de route
 config/                 # Exemple de configuration
 ```
 
-Détails dans [docs/architecture.md](docs/architecture.md) et [docs/roadmap.md](docs/roadmap.md) ; backlog complet dans [docs/user-stories.md](docs/user-stories.md).
+Schéma et flux dans [docs/architecture.md](docs/architecture.md) et [docs/roadmap.md](docs/roadmap.md) ; backlog complet dans [docs/user-stories.md](docs/user-stories.md).
 
 ## Démarrage
 
