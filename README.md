@@ -2,15 +2,16 @@
 
 Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, avec des stratégies à règles et, plus tard, des signaux issus de modèles d'IA.
 
-> ⚠️ **Projet éducatif.** Aucun ordre réel n'est envoyé : seul le mode simulation est implémenté.
-> Rien ici n'est un conseil financier, et aucun gain n'est garanti. Le trading comporte un risque de perte en capital.
+> ⚠️ **Dépôt privé.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.
+> Pour l'instant seul le mode simulation (`paper`) est implémenté : aucun ordre réel n'est envoyé.
 
 ## Objectifs
 
 1. Construire un **bot à règles** simple et auditable (croisement de moyennes mobiles pour commencer).
 2. Le valider avec un **backtest honnête** (frais, pas de fuite de données, séparation entraînement/test).
 3. Le faire tourner en **paper trading** pendant plusieurs semaines.
-4. Ajouter ensuite une **couche IA** qui produit un signal, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
+4. Passer au **trading réel** avec un petit capital et des limites de risque strictes.
+5. Ajouter ensuite une **couche IA** qui produit un signal, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
 
 ## Architecture
 
@@ -44,7 +45,7 @@ Copier `config/config.example.yaml` en `config/config.yaml` et `.env.example` en
 
 ## Principes
 
-- **Paper trading d'abord.** Aucun mode « réel » tant que la stratégie n'a pas tenu des semaines en simulation.
+- **Paper trading d'abord.** Le mode réel n'est activé qu'après des semaines de simulation concluantes, avec un petit capital au départ.
 - **Les secrets restent hors du dépôt** : clés d'API dans `.env`, jamais commitées.
 - **Le risque avant le signal** : chaque ordre passe par `risk.py`.
 - **Tout est testé** : une règle de stratégie sans test n'est pas fiable.
