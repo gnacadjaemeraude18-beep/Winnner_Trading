@@ -117,11 +117,11 @@ CA : version du prompt enregistrée avec chaque signal ; changement de prompt = 
 
 **US-4.5 · Robustesse aux pannes** (M · P2)
 En tant qu'exploitant, je veux délais d'attente, relances et repli afin qu'une panne du LLM ne bloque ni ne dérègle le bot.
-CA : en cas d'échec → pas de nouvelle position (jamais de décision par défaut risquée) ; positions ouvertes gérées par les règles et les stops.
+CA : en cas d'échec → pas de nouvelle position (jamais de décision par défaut risquée) ; positions ouvertes : garde-fou de l'US-5.5.
 
 **US-4.6 · Maîtrise des coûts et de la latence** (S · P2)
 En tant que propriétaire, je veux un budget quotidien d'appels et un cache afin de contrôler la dépense.
-CA : plafond configurable ; compteur de tokens et de coût ; appel uniquement à la clôture de bougie ou sur événement.
+CA : plafond configurable ; compteur de tokens et de coût ; appel uniquement à la clôture de bougie ou sur événement ; budget **réservé en priorité** à la surveillance des positions ouvertes (US-4.9).
 
 **US-4.7 · Défense contre l'injection de prompt** (M · P2)
 En tant que propriétaire, je veux que le texte externe (actualités, réseaux) soit traité comme de la donnée afin qu'un article piégé ne puisse pas dicter un ordre.
@@ -130,6 +130,10 @@ CA : contenu externe isolé et balisé ; le LLM n'a accès à aucun outil d'exé
 **US-4.8 · Explicabilité** (S · P2)
 En tant qu'utilisateur, je veux lire pourquoi une décision a été prise afin de la contester ou l'améliorer.
 CA : raisonnement et facteurs stockés avec chaque signal et visibles dans le tableau de bord.
+
+**US-4.9 · Surveillance continue des positions ouvertes** (M · P2)
+En tant que propriétaire, je veux que l'IA analyse chaque position ouverte en continu, tant qu'elle existe, afin qu'aucun trade ne reste sans surveillance.
+CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, volatilité anormale, publication macro) et au moins toutes les N minutes ; chaque examen produit un avis daté (garder, resserrer le stop, réduire, clôturer) enregistré avec la position ; l'IA ne peut jamais élargir un stop ni exécuter ; le backtest rejoue ces examens à chaque bougie (cache, US-7.5) ; dernier examen visible dans le dashboard.
 
 ---
 
@@ -147,9 +151,9 @@ CA : seuil optimisé hors échantillon, pas sur les données de test.
 En tant que propriétaire, je veux que le bot et l'IA tournent ensemble en permanence, avec des règles claires de qui l'emporte, afin de profiter des deux sans qu'aucun ne décide seul.
 CA : table de décision implémentée (accord = taille normale, doute = taille réduite, désaccord = pas de trade, événement majeur = pause) ; seuils configurés côté serveur, jamais depuis le dashboard ; l'IA ne peut jamais exécuter ni élargir un stop ; chaque décision journalise l'avis du bot, celui de l'IA et le résultat.
 
-**US-5.5 · Bot toujours actif en secours** (M · P1)
-En tant que propriétaire, je veux que le bot continue de gérer les positions ouvertes (sorties, stops) même si l'IA est indisponible afin de ne jamais laisser une position sans surveillance.
-CA : IA en panne ou sortie invalide → aucune nouvelle position, gestion des positions existantes par les règles ; alerte envoyée.
+**US-5.5 · Garde-fou : jamais de trade sans surveillance IA** (M · P2)
+En tant que propriétaire, je veux qu'une position ne reste jamais sans surveillance de l'IA afin de limiter le risque si l'IA tombe en panne.
+CA : un chien de garde détecte l'absence d'examen au-delà du délai maximal (configurable) ; alerte immédiate et aucune nouvelle entrée ; le bot passe en gestion prudente (stop resserré, réduction partielle) ; si l'IA ne revient pas avant la limite finale, la politique de repli s'applique (par défaut : clôture) ; reprise automatique après un examen IA valide ; testé en simulant une panne du LLM.
 
 **US-5.3 · Arbitrage multi-actifs** (C · P4)
 En tant que bot, je veux gérer plusieurs instruments avec un capital partagé afin de diversifier.
@@ -353,7 +357,7 @@ CA : l'état fait foi dans PostgreSQL ; Redis se reconstruit après un redémarr
 
 **US-13.8 · Dashboard en lecture seule** (M · P2)
 En tant que propriétaire, je veux voir solde, ordres et positions, décisions de l'IA, performances, logs et notifications afin de suivre le système.
-CA : aucune connexion au broker ; aucune action d'ordre disponible ; authentification forte (2FA).
+CA : aucune connexion au broker ; aucune action d'ordre disponible ; heure du dernier examen IA affichée pour chaque position ; authentification forte (2FA).
 
 **US-13.9 · Start / Stop de l'IA** (M · P2)
 En tant que propriétaire, je veux démarrer et arrêter l'IA depuis le dashboard afin de garder la main.

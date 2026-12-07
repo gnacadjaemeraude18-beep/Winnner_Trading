@@ -58,7 +58,7 @@
 <text x="592.5" y="408" font-size="13.5" fill="#4b5563" font-weight="400" text-anchor="middle">Gère sorties et stops</text>
 <rect x="710" y="337" width="195" height="90" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
 <text x="807.5" y="363" font-size="16" fill="#1f2937" font-weight="600" text-anchor="middle">Agent IA (LLM)</text>
-<text x="807.5" y="387" font-size="13.5" fill="#4b5563" font-weight="400" text-anchor="middle">Avis structuré</text>
+<text x="807.5" y="387" font-size="13.5" fill="#4b5563" font-weight="400" text-anchor="middle">Surveille chaque trade</text>
 <text x="807.5" y="408" font-size="13.5" fill="#4b5563" font-weight="400" text-anchor="middle">Ne passe jamais d'ordre</text>
 <rect x="495" y="447" width="410" height="80" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
 <text x="700.0" y="473" font-size="16" fill="#1f2937" font-weight="600" text-anchor="middle">Décideur hybride</text>
