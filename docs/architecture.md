@@ -2,7 +2,9 @@
 
 Le système est **hybride** : un **bot à règles** et une **IA (LLM)** travaillent ensemble. Le bot apporte la discipline, l'IA apporte la lecture du contexte. Un moteur de risque indépendant a toujours le dernier mot.
 
-> L'image [architecture.png](architecture.png) est le **schéma initial (v1)**, avant l'approche hybride. Le schéma de référence est le diagramme ci-dessous.
+![Architecture hybride bot + IA](architecture.png)
+
+*Version vectorielle : [architecture.svg](architecture.svg). Le schéma initial, avant l'approche hybride, est conservé dans [architecture-v1.png](architecture-v1.png).*
 
 ## Les 4 blocs
 
