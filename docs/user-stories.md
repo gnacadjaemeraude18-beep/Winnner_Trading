@@ -7,6 +7,8 @@ Backlog pour passer du squelette actuel à un système de trading assisté par L
 **Priorités (MoSCoW) :** M = indispensable · S = important · C = souhaitable
 **Phases :** P0 fondations · P1 backtest · P2 paper trading · P3 réel limité · P4 amélioration continue
 
+**Issues GitHub :** générées depuis ce fichier par le workflow « Créer les issues » (onglet Actions). Ce document reste la source ; en cas de changement de format des titres, adapter `scripts/create_issues.py`.
+
 Format : *En tant que [rôle], je veux [action] afin de [bénéfice].* Les critères d'acceptation (CA) définissent « terminé ».
 
 ---

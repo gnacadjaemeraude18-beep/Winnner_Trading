@@ -1,0 +1,26 @@
+name: Créer les issues
+
+# Lancement manuel : onglet Actions → « Créer les issues » → Run workflow.
+# Crée une issue par user story de docs/user-stories.md (étiquettes epic et priorité, jalon par phase).
+# Peut être relancé sans risque : les stories déjà créées sont ignorées.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Simulation : affiche sans créer"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  issues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer les issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/create_issues.py ${{ inputs.dry_run && '--dry-run' || '' }}
