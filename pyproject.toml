@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "winner-trading"
 version = "0.1.0"
-description = "Plateforme éducative de trading algorithmique : backtest et paper trading."
+description = "Plateforme de trading algorithmique : backtest, paper trading puis trading réel."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6"]

@@ -1,6 +1,6 @@
 # Winnner_Trading
 
-Plateforme de trading algorithmique en **Python** : un moteur de **backtest**, un **paper trading** (argent fictif) et un cadre pour tester des stratégies à règles, et plus tard des signaux issus de modèles d'IA.
+Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, avec des stratégies à règles et, plus tard, des signaux issus de modèles d'IA.
 
 > ⚠️ **Projet éducatif.** Aucun ordre réel n'est envoyé : seul le mode simulation est implémenté.
 > Rien ici n'est un conseil financier, et aucun gain n'est garanti. Le trading comporte un risque de perte en capital.
