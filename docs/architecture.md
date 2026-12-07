@@ -102,6 +102,29 @@ Le budget d'appels au LLM réserve d'abord la surveillance des positions ouverte
 ### Comment on vérifie que la cohabitation est utile
 En backtest, on compare quatre variantes : **bot seul**, **IA seule**, **bot + IA** et simple « acheter et garder » (US-7.6). Ce ne sont pas des modes de production, ce sont des points de comparaison. La cohabitation n'est conservée que si elle fait mieux, nette de frais.
 
+## Règles de sortie d'un trade
+
+Un trade n'a pas besoin d'atteindre son stop-loss ou son take-profit pour se fermer. Le **stop-loss est obligatoire** (posé chez le broker, jamais élargi) ; le take-profit est optionnel.
+
+| Priorité | Cause de sortie | Qui décide |
+|---|---|---|
+| 1 | Coupe-circuit, limite de perte | Moteur de risque |
+| 2 | Stop-loss touché | Broker |
+| 3 | IA muette trop longtemps (repli) | Chien de garde |
+| 4 | Événement majeur imminent | Règle du calendrier |
+| 5 | Règle du bot (signal inverse, stop suiveur) | Bot |
+| 6 | Avis de l'IA (clôturer, réduire, resserrer) | L'IA recommande, le bot exécute |
+| 7 | Take-profit, durée maximale | Broker / bot |
+
+Quand deux causes se présentent, la plus haute l'emporte. Pour limiter les sorties « nerveuses » de l'IA :
+
+- seuil de confiance **plus élevé** pour sortir que pour entrer ;
+- avis confirmé sur plusieurs examens consécutifs (sauf événement critique) ;
+- nombre minimal de bougies entre deux changements d'avis (anti-bascule) ;
+- sorties IA conservées **uniquement si le backtest prouve un gain net** face aux sorties par règles seules.
+
+L'IA ne ferme jamais elle-même et ne peut jamais élargir un stop. Détails : Epic 14 du [backlog](user-stories.md).
+
 ## Règles de conception
 
 - **L'IA conseille, le bot exécute, le risque a le dernier mot.** Aucune voie directe de l'IA vers le Bridge.

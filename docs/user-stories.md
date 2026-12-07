@@ -133,7 +133,7 @@ CA : raisonnement et facteurs stockés avec chaque signal et visibles dans le ta
 
 **US-4.9 · Surveillance continue des positions ouvertes** (M · P2)
 En tant que propriétaire, je veux que l'IA analyse chaque position ouverte en continu, tant qu'elle existe, afin qu'aucun trade ne reste sans surveillance.
-CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, volatilité anormale, publication macro) et au moins toutes les N minutes ; chaque examen produit un avis daté (garder, resserrer le stop, réduire, clôturer) enregistré avec la position ; l'IA ne peut jamais élargir un stop ni exécuter ; le backtest rejoue ces examens à chaque bougie (cache, US-7.5) ; dernier examen visible dans le dashboard.
+CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, volatilité anormale, publication macro) et au moins toutes les N minutes ; chaque examen produit un avis daté (garder, resserrer le stop, réduire, clôturer) enregistré avec la position ; l'IA ne peut jamais élargir un stop ni exécuter ; le backtest rejoue ces examens à chaque bougie (cache, US-7.5) ; dernier examen visible dans le dashboard ; les sorties qui en découlent suivent l'Epic 14.
 
 ---
 
@@ -380,12 +380,62 @@ CA : délai configurable ; reprise uniquement après confirmation de la réconci
 
 ---
 
+## Epic 14 : Sorties de trade
+
+Un trade n'a pas besoin d'atteindre son stop-loss ou son take-profit pour se fermer : il peut aussi se fermer sur une règle du bot ou sur un avis de l'IA. Le **stop-loss reste obligatoire** ; seul le take-profit est optionnel. L'IA recommande, le bot exécute, le moteur de risque garde le veto.
+
+**US-14.1 · Catalogue et priorité des sorties** (M · P1)
+En tant que propriétaire, je veux une liste fermée des causes de sortie et un ordre de priorité afin que deux causes simultanées ne produisent jamais de conflit.
+CA : causes prises en charge : coupe-circuit ou limite de perte, stop-loss, chien de garde (US-5.5), événement majeur (US-14.11), règle du bot, avis de l'IA, take-profit, durée maximale ; priorité testée (la plus haute l'emporte) ; l'avis de l'IA ne peut jamais retarder ni annuler une sortie plus prioritaire.
+
+**US-14.2 · Stop-loss obligatoire, jamais élargi** (M · P1)
+En tant que propriétaire, je veux que chaque position ait un stop-loss posé chez le broker, qui ne puisse que se resserrer, afin de plafonner la perte quoi qu'il arrive.
+CA : stop confirmé par le broker à l'ouverture, sinon la position est fermée aussitôt ; seuls déplacements autorisés : resserrer, point mort, stop suiveur ; toute tentative d'élargir est refusée et journalisée, qu'elle vienne du bot ou de l'IA.
+
+**US-14.3 · Take-profit optionnel et sorties partielles** (S · P1)
+En tant que quant, je veux un take-profit configurable (fixe, multiple du risque, aucun) et des sorties partielles afin de sécuriser des gains.
+CA : après une sortie partielle, le stop passe au point mort ; paramètres testés en backtest.
+
+**US-14.4 · Sortie sur avis de l'IA avec seuil de confiance** (M · P1)
+En tant que propriétaire, je veux qu'un avis « clôturer » ou « réduire » de l'IA ne soit appliqué qu'au-dessus d'un seuil de confiance élevé afin d'éviter les sorties sur un doute.
+CA : seuil de sortie supérieur au seuil d'entrée ; avis confirmé sur N examens consécutifs, sauf alerte d'événement critique ; l'ordre passe par le bot et le moteur de risque ; l'IA ne ferme jamais elle-même.
+
+**US-14.5 · Anti-bascule** (M · P1)
+En tant que propriétaire, je veux limiter les changements d'avis afin que l'IA ne coupe pas un trade à chaque bougie.
+CA : nombre minimal de bougies entre deux changements d'avis ; pas de réouverture en sens inverse avant un délai ; nombre de sorties IA par trade mesuré et plafonné.
+
+**US-14.6 · Sortie par durée maximale** (S · P1)
+En tant que quant, je veux fermer un trade qui dure trop longtemps sans progresser afin de libérer le capital.
+CA : durée maximale et seuil de progression configurables ; cause « durée » journalisée.
+
+**US-14.7 · Fermeture du marché, week-end et gaps** (M · P2)
+En tant que propriétaire, je veux une règle claire avant la fermeture du marché (pause quotidienne, week-end, selon les horaires du broker) afin de maîtriser le risque de gap.
+CA : par défaut, réduction ou clôture avant la fermeture ; sinon taille réduite et risque de gap assumé ; gaps rejoués dans le backtest et les tests de résistance (US-7.8) ; frais de maintien de position (swap) pris en compte ; l'IA surveille aussi à la réouverture.
+
+**US-14.8 · Fiabilité de la clôture** (M · P3)
+En tant que propriétaire, je veux qu'un ordre de clôture soit confirmé, relancé en cas de rejet ou d'exécution partielle, et signalé en cas d'échec afin de ne jamais laisser une position orpheline.
+CA : confirmation obligatoire ; relances limitées puis alerte critique ; réconciliation avec le broker (US-9.3) ; testé en simulant des rejets.
+
+**US-14.9 · Raison de sortie journalisée** (M · P2)
+En tant que propriétaire, je veux, pour chaque sortie, la cause, l'avis du bot, l'avis de l'IA, le résultat et la durée afin de comprendre et d'améliorer le système.
+CA : enregistré dans PostgreSQL ; visible dans le dashboard ; exploitable par la revue post-trade (US-12.3).
+
+**US-14.10 · Valeur des sorties de l'IA** (M · P1)
+En tant que propriétaire, je veux comparer les sorties par règles seules et les sorties avec l'IA afin de ne garder que celles qui apportent un gain net.
+CA : mesure des sorties qui ont évité une perte et de celles qui ont coupé un gain ; résultat net de frais, intégré à la comparaison de l'US-7.6 ; si les sorties IA dégradent le résultat, retour aux sorties par règles.
+
+**US-14.11 · Sortie avant un événement majeur** (S · P2)
+En tant que propriétaire, je veux réduire, resserrer le stop ou fermer avant une publication importante afin d'éviter un mouvement brutal.
+CA : action choisie selon l'importance de l'événement (US-2.3) ; paramètres validés en backtest.
+
+---
+
 ## Ordre de réalisation conseillé
 
 1. **P0** : US-0.1 à 0.5 (CI, secrets, config, logs).
-2. **P1** : données (Epic 1 et 2.1), indicateurs, couche LLM (Epic 4), décision hybride (Epic 5), risque (Epic 6), puis backtest rigoureux (Epic 7). **Pas de passage à P2 tant que US-7.6 ne montre pas un gain net de frais.**
-3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13).
-4. **P3** : exécution réelle via le Bridge (US-13.2), identifiants broker isolés (US-9.2), réconciliation, capital minimal, montée par paliers.
+2. **P1** : données (Epic 1 et 2.1), indicateurs, couche LLM (Epic 4), décision hybride (Epic 5), risque (Epic 6), règles de sortie (US-14.1 à 14.6, 14.10), puis backtest rigoureux (Epic 7). **Pas de passage à P2 tant que US-7.6 ne montre pas un gain net de frais.**
+3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13) ; sorties : US-14.7, 14.9, 14.11.
+4. **P3** : exécution réelle via le Bridge (US-13.2), fiabilité de clôture (US-14.8), identifiants broker isolés (US-9.2), réconciliation, capital minimal, montée par paliers.
 5. **P4** : amélioration continue.
 
 > Aucun résultat de backtest ne garantit un gain futur. Le critère de passage au réel est le comportement en paper trading, pas la beauté d'une courbe historique.

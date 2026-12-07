@@ -13,4 +13,5 @@
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
 - [ ] Agent IA (LLM) : avis structuré, évalué hors échantillon
+- [ ] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, week-end et gaps
 - [ ] Décideur hybride : bot et IA cohabitent selon des règles claires, comparé en backtest
