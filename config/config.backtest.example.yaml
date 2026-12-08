@@ -1,0 +1,16 @@
+# Copier en config/config.backtest.yaml (ignoré par git). Rejoue l'historique, aucun ordre n'est envoyé.
+mode: backtest             # doit correspondre au nom du fichier
+symbol: XAUUSD
+timeframe: H1
+initial_cash: 10000
+fee_rate: 0.001        # simplification : remplacé par spread + commission du broker (prévu)
+
+strategy:
+  name: sma_cross
+  fast: 20
+  slow: 50
+
+risk:
+  risk_per_trade: 0.01      # 1 % du capital risqué par trade
+  max_risk_per_trade: 0.02  # plafond ; risk_per_trade ne doit jamais le dépasser
+  stop_loss_pct: 0.02

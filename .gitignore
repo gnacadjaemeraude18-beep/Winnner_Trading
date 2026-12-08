@@ -10,7 +10,8 @@ dist/
 .mypy_cache/
 .ipynb_checkpoints/
 .env
-config/config.yaml
+config/config.*.yaml
+!config/config.*.example.yaml
 data/
 *.csv
 *.parquet

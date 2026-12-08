@@ -45,7 +45,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Copier `config/config.example.yaml` en `config/config.yaml` et `.env.example` en `.env` pour personnaliser. Ces deux fichiers sont ignorés par git.
+Trois environnements : `backtest`, `paper` (défaut) et `live`. Copier `config/config.paper.example.yaml` en `config/config.paper.yaml` (idem pour les autres) et `.env.example` en `.env`. Ces fichiers sont ignorés par git. L'environnement se choisit avec `WT_ENV` (défaut : `paper`). Le mode `live` exige en plus `live_confirmation` dans le fichier et `WT_ALLOW_LIVE=1`.
 
 ## Principes
 

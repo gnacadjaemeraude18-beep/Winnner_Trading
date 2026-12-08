@@ -1,0 +1,19 @@
+# Copier en config/config.live.yaml (ignoré par git). ARGENT RÉEL. Exige live_confirmation ci-dessous ET la variable d'environnement WT_ALLOW_LIVE=1. Le broker réel n'est pas encore implémenté.
+mode: live             # doit correspondre au nom du fichier
+symbol: XAUUSD
+timeframe: H1
+initial_cash: 10000
+fee_rate: 0.001        # simplification : remplacé par spread + commission du broker (prévu)
+
+strategy:
+  name: sma_cross
+  fast: 20
+  slow: 50
+
+risk:
+  risk_per_trade: 0.01      # 1 % du capital risqué par trade
+  max_risk_per_trade: 0.02  # plafond ; risk_per_trade ne doit jamais le dépasser
+  stop_loss_pct: 0.02
+
+# Confirmation explicite requise pour le mode live (recopier exactement la valeur) :
+live_confirmation: ""   # JE_COMPRENDS_LE_RISQUE_REEL
