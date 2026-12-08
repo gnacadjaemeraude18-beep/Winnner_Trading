@@ -1,6 +1,7 @@
 # Feuille de route
 
 - [x] Squelette du projet, configuration, tests
+- [x] Fondations : CI, configurations par environnement, logs structurés
 - [x] Stratégie à règles : croisement de moyennes mobiles
 - [x] Broker simulé et moteur de backtest
 - [ ] Chargement de données historiques réelles (MT5 / fichiers)

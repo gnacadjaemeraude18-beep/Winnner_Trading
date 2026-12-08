@@ -23,7 +23,8 @@ Broker → MetaTrader 5 + Bridge → plateforme bot + IA (cloud / VPS) → dashb
 
 ```
 src/winner_trading/
-├── config.py           # Chargement de la configuration (YAML + variables d'environnement)
+├── config.py           # Configuration par environnement (backtest / paper / live) et garde-fous
+├── logs.py             # Logs JSON, identifiant de décision, masquage des secrets
 ├── risk.py             # Taille de position, stop-loss, limites de risque
 ├── backtest.py         # Moteur de backtest et métriques
 ├── strategies/

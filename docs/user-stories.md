@@ -15,7 +15,7 @@ Format : *En tant que [rôle], je veux [action] afin de [bénéfice].* Les crit�
 
 ## Epic 0 : Fondations
 
-**US-0.1 · Intégration continue** (M · P0)
+**US-0.1 · Intégration continue** (M · P0, fait)
 En tant que développeur, je veux que les tests et le linter tournent à chaque push afin de ne jamais casser `main`.
 CA : workflow GitHub Actions avec `pytest` + `ruff` ; échec bloquant ; badge dans le README.
 
@@ -23,11 +23,11 @@ CA : workflow GitHub Actions avec `pytest` + `ruff` ; échec bloquant ; badge da
 En tant que propriétaire, je veux que les secrets (clé LLM, données, secret du Bridge, base de données) soient hors du code ; les identifiants du compte broker restent dans MT5 afin d'éviter toute fuite.
 CA : lecture depuis variables d'environnement / gestionnaire de secrets ; `.env` ignoré ; scan de secrets en CI ; aucune clé dans l'historique git.
 
-**US-0.3 · Configuration par environnement** (M · P0)
+**US-0.3 · Configuration par environnement** (M · P0, fait)
 En tant que développeur, je veux des configs séparées `backtest`, `paper`, `live` afin d'éviter d'envoyer un ordre réel par erreur.
 CA : le mode `live` exige un drapeau explicite et une confirmation ; valeur par défaut = `paper`.
 
-**US-0.4 · Journalisation structurée** (M · P0)
+**US-0.4 · Journalisation structurée** (M · P0, fait)
 En tant qu'exploitant, je veux des logs JSON horodatés (décision, prix, ordre, erreur) afin de pouvoir tout reconstituer.
 CA : un identifiant de décision relie signal, validation du risque, ordre et exécution.
 
