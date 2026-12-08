@@ -9,6 +9,7 @@
 - [ ] Validation walk-forward et séparation entraînement/test
 - [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme bot + IA 24h/24
 - [ ] PostgreSQL, Redis et dashboard lecture seule (Start/Stop, % de risque borné)
+- [ ] Hébergement cloud / VPS : conteneurs, déploiement automatisé, environnements étanches, sauvegardes
 - [ ] Paper trading en continu avec journal des ordres
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)

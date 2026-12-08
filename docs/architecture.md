@@ -145,6 +145,22 @@ Le schéma place MT5 sur « ton ordinateur ». **MetaTrader 5 ne fonctionne que 
 
 La plateforme (bot + IA) reste, elle, sur un serveur cloud.
 
+## Hébergement : cloud / VPS
+
+La production tourne sur **deux machines** (l'on-premise n'est pas retenu pour l'instant) :
+
+| Machine | Contenu | Pourquoi |
+|---|---|---|
+| **Serveur Linux** (cloud / VPS) | Plateforme bot + IA, PostgreSQL, Redis, dashboard | Conteneurs, 24h/24, sauvegardes |
+| **VPS Windows** | MetaTrader 5 et MT5 Bridge | MT5 ne tourne que sous Windows |
+
+- **Portable** : conteneurs et configuration par variables d'environnement, aucun service propre à un fournisseur, pour changer d'hébergeur sans réécrire.
+- **Réseau** : le Bridge se connecte en sortie vers la plateforme (aucun port ouvert côté MT5) ; les bases ne sont pas exposées ; le bureau à distance Windows n'est pas public ; le dashboard est en HTTPS avec 2FA.
+- **Environnements étanches** : dev, paper et live ont chacun leurs serveurs, bases et secrets. Les identifiants du compte réel n'existent qu'en live.
+- **Panne d'un serveur** : les stop-loss sont déjà posés chez le broker ; au redémarrage, réconciliation avec le broker avant toute décision.
+
+Détails : Epic 15 du [backlog](user-stories.md).
+
 ## Correspondance avec le code actuel
 
 | Cible | État |

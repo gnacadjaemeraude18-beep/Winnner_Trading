@@ -430,12 +430,66 @@ CA : action choisie selon l'importance de l'événement (US-2.3) ; paramètres v
 
 ---
 
+## Epic 15 : Déploiement et hébergement (cloud / VPS)
+
+Le projet se termine en production sur un **serveur cloud ou VPS**. L'on-premise n'est pas retenu pour l'instant. Principe : la plateforme reste **portable** (conteneurs, configuration par variables d'environnement, aucun service propre à un fournisseur), pour pouvoir changer d'hébergeur sans réécrire.
+
+**US-15.1 · Choix de l'hébergement** (M · P2)
+En tant que propriétaire, je veux comparer et choisir les hébergeurs afin de décider sur des critères écrits.
+CA : décision documentée dans `docs/` ; critères : latence vers le broker, coût mensuel, fiabilité, région, sauvegardes, support de Windows pour MT5 ; deux machines envisagées : un serveur Linux (plateforme, bases, dashboard) et un VPS Windows (MT5 et Bridge).
+
+**US-15.2 · Conteneurisation de la plateforme** (M · P2)
+En tant que développeur, je veux que la plateforme, PostgreSQL et Redis tournent en conteneurs afin de reproduire l'environnement partout.
+CA : images construites en CI ; `docker compose` pour démarrer l'ensemble ; configuration uniquement par variables d'environnement ; complète l'US-0.5.
+
+**US-15.3 · Déploiement automatisé depuis GitHub** (M · P2)
+En tant que développeur, je veux déployer depuis GitHub Actions afin d'éviter les manipulations à la main.
+CA : déploiement en dev et paper automatique ; déploiement en live **uniquement après approbation manuelle** ; retour à la version précédente en une action.
+
+**US-15.4 · Environnements séparés dev, paper, live** (M · P2)
+En tant que propriétaire, je veux des environnements étanches (serveurs, bases, secrets) afin qu'un test ne puisse jamais toucher le compte réel.
+CA : identifiants du compte réel présents uniquement en live ; mode `live` activable seulement sur l'environnement live (US-0.3).
+
+**US-15.5 · Infrastructure décrite en code** (S · P3)
+En tant que développeur, je veux décrire les serveurs et le réseau en code afin de les recréer à l'identique après un incident.
+CA : scripts versionnés ; recréation complète testée au moins une fois.
+
+**US-15.6 · Sauvegardes et restauration testée** (M · P2)
+En tant que propriétaire, je veux des sauvegardes automatiques de PostgreSQL, copiées hors du serveur, afin de ne rien perdre en cas de panne.
+CA : fréquence et durée de conservation définies ; restauration testée régulièrement ; complète l'US-13.6.
+
+**US-15.7 · Sécurité réseau et accès** (M · P2)
+En tant que propriétaire, je veux fermer tout ce qui n'est pas nécessaire afin de réduire la surface d'attaque.
+CA : pare-feu avec seulement les ports utiles ; accès SSH par clé, sans mot de passe ; **bureau à distance Windows non exposé publiquement** (VPN ou liste d'adresses autorisées) ; bases non accessibles depuis Internet ; dashboard en HTTPS avec 2FA ; Bridge en connexion sortante uniquement (US-13.4) ; mises à jour de sécurité appliquées.
+
+**US-15.8 · Supervision des serveurs** (M · P2)
+En tant qu'exploitant, je veux surveiller processeur, mémoire, disque et disponibilité afin d'agir avant la panne.
+CA : alertes sur seuils ; logs centralisés avec rotation ; complète l'US-10.3.
+
+**US-15.9 · Reprise après incident** (M · P3)
+En tant que propriétaire, je veux savoir exactement ce qui se passe quand un serveur tombe ou redémarre afin de ne jamais perdre le contrôle d'une position.
+CA : redémarrage automatique des services et de MT5 ; au redémarrage, réconciliation avec le broker avant toute décision (US-9.3) ; stops déjà posés chez le broker (US-14.2) ; objectifs de reprise écrits et testés par une panne simulée.
+
+**US-15.10 · Emplacement et latence** (S · P3)
+En tant que quant, je veux mesurer la latence entre le serveur et le broker afin de placer le VPS au bon endroit.
+CA : mesure documentée ; seuil d'alerte si la latence se dégrade.
+
+**US-15.11 · Maîtrise des coûts d'hébergement** (S · P3)
+En tant que propriétaire, je veux un budget mensuel et une alerte de dépassement afin de ne pas être surpris.
+CA : coût mensuel des serveurs suivi ; alerte au-delà du budget.
+
+**US-15.12 · Guide d'exploitation et mise en réel** (M · P3)
+En tant que propriétaire, je veux un guide écrit (démarrage, arrêt, mise à jour, incident, retour arrière) et une liste de contrôle de mise en réel afin de ne rien oublier.
+CA : liste de contrôle validée avant le premier ordre réel ; accessible hors du serveur.
+
+---
+
 ## Ordre de réalisation conseillé
 
 1. **P0** : US-0.1 à 0.5 (CI, secrets, config, logs).
 2. **P1** : données (Epic 1 et 2.1), indicateurs, couche LLM (Epic 4), décision hybride (Epic 5), risque (Epic 6), règles de sortie (US-14.1 à 14.6, 14.10), puis backtest rigoureux (Epic 7). **Pas de passage à P2 tant que US-7.6 ne montre pas un gain net de frais.**
-3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13) ; sorties : US-14.7, 14.9, 14.11.
-4. **P3** : exécution réelle via le Bridge (US-13.2), fiabilité de clôture (US-14.8), identifiants broker isolés (US-9.2), réconciliation, capital minimal, montée par paliers.
+3. **P2** : paper trading, alertes, coupe-circuit, critères de sortie (US-8.4), puis chaîne d'architecture : Bridge MT5 sur VPS, plateforme, PostgreSQL / Redis, dashboard (Epic 13) ; sorties : US-14.7, 14.9, 14.11 ; hébergement : US-15.1 à 15.4, 15.6 à 15.8.
+4. **P3** : exécution réelle via le Bridge (US-13.2), fiabilité de clôture (US-14.8), reprise et guide d'exploitation (US-15.9, 15.12), identifiants broker isolés (US-9.2), réconciliation, capital minimal, montée par paliers.
 5. **P4** : amélioration continue.
 
 > Aucun résultat de backtest ne garantit un gain futur. Le critère de passage au réel est le comportement en paper trading, pas la beauté d'une courbe historique.
