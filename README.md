@@ -1,5 +1,7 @@
 # Winnner_Trading
 
+[![CI](https://github.com/gnacadjaemeraude18-beep/Winnner_Trading/actions/workflows/ci.yml/badge.svg)](https://github.com/gnacadjaemeraude18-beep/Winnner_Trading/actions/workflows/ci.yml)
+
 Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, en **approche hybride** : un **bot à règles** (discipline) et une **IA / LLM** (lecture du contexte) travaillent ensemble, sous le contrôle d'un moteur de risque indépendant.
 
 > ⚠️ **Projet personnel.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.

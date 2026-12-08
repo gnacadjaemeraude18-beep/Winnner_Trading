@@ -1,6 +1,6 @@
 """Moteur de backtest : rejoue l'historique sans regarder le futur."""
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 from .broker import PaperBroker
 from .risk import position_size

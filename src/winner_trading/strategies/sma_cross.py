@@ -1,5 +1,5 @@
 """Croisement de moyennes mobiles simples."""
-from typing import Sequence
+from collections.abc import Sequence
 
 from .base import Signal
 

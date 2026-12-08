@@ -29,7 +29,8 @@ STORY_RE = re.compile(r"^\*\*(US-\d+\.\d+) · (.+?)\*\* \((M|S|C) · (P\d)[^)]*\
 
 def parse(path=DOC):
     stories, epic = [], None
-    lines = open(path, encoding="utf-8").read().splitlines()
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
     i = 0
     while i < len(lines):
         m = EPIC_RE.match(lines[i])

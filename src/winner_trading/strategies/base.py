@@ -1,6 +1,7 @@
 """Interface commune des stratégies."""
+from collections.abc import Sequence
 from enum import Enum
-from typing import Protocol, Sequence
+from typing import Protocol
 
 
 class Signal(Enum):
