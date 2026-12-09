@@ -25,6 +25,7 @@ Broker → MetaTrader 5 + Bridge → plateforme bot + IA (cloud / VPS) → dashb
 src/winner_trading/
 ├── config.py           # Configuration par environnement (backtest / paper / live) et garde-fous
 ├── logs.py             # Logs JSON, identifiant de décision, masquage des secrets
+├── secrets.py          # Lecture des secrets (variable ou fichier), valeur jamais affichée
 ├── risk.py             # Taille de position, stop-loss, limites de risque
 ├── backtest.py         # Moteur de backtest et métriques
 ├── strategies/
@@ -47,6 +48,17 @@ source .venv/bin/activate        # Windows : .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
 ```
+
+### Docker
+
+Dépendances verrouillées dans `requirements.lock` (exécution) et `requirements-dev.lock` (tests). Regénérer avec `pip-compile` après un changement dans `pyproject.toml`.
+
+```bash
+docker build --target test -t winner-trading-test . && docker run --rm winner-trading-test   # tests
+docker build -t winner-trading . && docker run --rm -v ./config:/app/config winner-trading     # exécution
+```
+
+La configuration et les secrets sont fournis à l'exécution (volume, variables, fichiers `*_FILE`), jamais copiés dans l'image.
 
 Trois environnements : `backtest`, `paper` (défaut) et `live`. Copier `config/config.paper.example.yaml` en `config/config.paper.yaml` (idem pour les autres) et `.env.example` en `.env`. Ces fichiers sont ignorés par git. L'environnement se choisit avec `WT_ENV` (défaut : `paper`). Le mode `live` exige en plus `live_confirmation` dans le fichier et `WT_ALLOW_LIVE=1`.
 

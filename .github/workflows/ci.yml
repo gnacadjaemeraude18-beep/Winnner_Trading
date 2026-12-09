@@ -39,3 +39,18 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    name: Docker (build et tests dans l'image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests dans l'image
+        run: |
+          docker build --target test -t winner-trading-test .
+          docker run --rm winner-trading-test
+      - name: Image d'exécution
+        run: |
+          docker build -t winner-trading .
+          mkdir -p cfg && sed 's/^mode:.*/mode: paper/' config/config.paper.example.yaml > cfg/config.paper.yaml
+          docker run --rm -v "$PWD/cfg:/app/config" winner-trading

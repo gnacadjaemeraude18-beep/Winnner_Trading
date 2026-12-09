@@ -1,0 +1,30 @@
+"""Point d'entrée : `python -m winner_trading`.
+
+Démarre en vérifiant l'environnement et la configuration, puis le dit dans les logs.
+Aucun ordre n'est envoyé ici (le moteur de trading viendra plus tard).
+"""
+import logging
+import sys
+
+from . import __version__
+from .config import ConfigError, load_config, resolve_env
+from .logs import decision_context, log_event, setup_logging
+
+
+def main() -> int:
+    setup_logging()
+    logger = logging.getLogger("winner_trading")
+    try:
+        env = resolve_env()
+        log_event(logger, "demarrage", version=__version__, environnement=env)
+        with decision_context():
+            cfg = load_config(env)
+            log_event(logger, "configuration_chargee", mode=cfg["mode"], symbole=cfg.get("symbol"))
+    except ConfigError as exc:
+        log_event(logger, "configuration_invalide", level=logging.ERROR, erreur=str(exc))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

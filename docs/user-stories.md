@@ -19,7 +19,7 @@ Format : *En tant que [rôle], je veux [action] afin de [bénéfice].* Les crit�
 En tant que développeur, je veux que les tests et le linter tournent à chaque push afin de ne jamais casser `main`.
 CA : workflow GitHub Actions avec `pytest` + `ruff` ; échec bloquant ; badge dans le README.
 
-**US-0.2 · Gestion des secrets** (M · P0)
+**US-0.2 · Gestion des secrets** (M · P0, fait)
 En tant que propriétaire, je veux que les secrets (clé LLM, données, secret du Bridge, base de données) soient hors du code ; les identifiants du compte broker restent dans MT5 afin d'éviter toute fuite.
 CA : lecture depuis variables d'environnement / gestionnaire de secrets ; `.env` ignoré ; scan de secrets en CI ; aucune clé dans l'historique git.
 
@@ -31,7 +31,7 @@ CA : le mode `live` exige un drapeau explicite et une confirmation ; valeur par 
 En tant qu'exploitant, je veux des logs JSON horodatés (décision, prix, ordre, erreur) afin de pouvoir tout reconstituer.
 CA : un identifiant de décision relie signal, validation du risque, ordre et exécution.
 
-**US-0.5 · Environnement reproductible** (S · P0)
+**US-0.5 · Environnement reproductible** (S · P0, fait)
 En tant que développeur, je veux un `Dockerfile` et des dépendances verrouillées afin que le projet tourne à l'identique partout (y compris dans le cloud).
 CA : `docker build && docker run` lance les tests.
 
