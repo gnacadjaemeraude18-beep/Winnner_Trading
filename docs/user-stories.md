@@ -191,15 +191,15 @@ CA : écart maximal configurable ; alerte.
 
 ## Epic 7 : Backtest et évaluation
 
-**US-7.1 · Réalisme des coûts** (M · P1)
+**US-7.1 · Réalisme des coûts** (M · P1, fait)
 En tant que quant, je veux frais, spread et glissement dans le backtest afin de ne pas surestimer les gains.
 CA : paramètres par broker et par instrument (spread, commission, glissement) ; résultats « bruts » et « nets » affichés.
 
-**US-7.2 · Validation walk-forward** (M · P1)
+**US-7.2 · Validation walk-forward** (M · P1, fait)
 En tant que quant, je veux entraîner / régler sur une période et tester sur la suivante afin de détecter le surapprentissage.
 CA : fenêtres glissantes ; jeu de test final jamais utilisé pour régler.
 
-**US-7.3 · Métriques complètes** (M · P1)
+**US-7.3 · Métriques complètes** (M · P1, fait)
 En tant que quant, je veux rendement, Sharpe, Sortino, drawdown max, taux de réussite, profit factor et nombre de trades afin de juger sérieusement.
 CA : rapport exportable ; intervalle de confiance ou test de robustesse.
 
@@ -370,7 +370,7 @@ CA : valeur bornée par un maximum codé côté plateforme, non modifiable depui
 **US-13.11 · Alertes et notifications** (S · P2)
 En tant que propriétaire, je veux voir et recevoir les alertes (Bridge muet, limite atteinte, rejet d'ordre) afin de réagir vite.
 
-**US-13.12 · Taille de lot depuis le % de risque** (M · P2)
+**US-13.12 · Taille de lot depuis le % de risque** (M · P2, fait)
 En tant que plateforme, je veux convertir le % de risque en lots selon l'instrument afin de respecter le risque voulu.
 CA : prend en compte taille de contrat, valeur du point, lot minimum et pas de lot du broker (ex. XAUUSD) ; arrondi vers le bas ; ordre refusé si le lot minimum dépasse le risque autorisé.
 

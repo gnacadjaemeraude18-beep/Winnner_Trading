@@ -31,7 +31,11 @@ src/winner_trading/
 ├── quality.py          # Contrôle qualité des données
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── validation.py       # Test automatique de non-lecture du futur
-├── backtest.py         # Moteur de backtest et métriques
+├── backtest.py         # Backtest simple (historique, conservé pour les tests)
+├── backtester.py       # Backtest réaliste : spread, slippage, stop, lots, moteur de risque
+├── costs.py            # Instrument (lots) et coûts du broker
+├── metrics.py          # Sharpe, Sortino, drawdown, profit factor, intervalle de confiance
+├── walkforward.py      # Validation walk-forward et jeu de test final
 ├── strategies/
 │   ├── base.py         # Interface Strategy et type Signal
 │   ├── sma_cross.py    # Tendance : croisement de moyennes mobiles

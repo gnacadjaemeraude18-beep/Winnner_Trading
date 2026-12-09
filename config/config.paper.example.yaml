@@ -3,7 +3,17 @@ mode: paper             # doit correspondre au nom du fichier
 symbol: XAUUSD
 timeframe: H1
 initial_cash: 10000
-fee_rate: 0.001        # simplification : remplacé par spread + commission du broker (prévu)
+
+# Conditions de l'instrument chez le broker (valeurs d'exemple : à remplacer par les vraies)
+instrument:
+  name: XAUUSD
+  contract_size: 100     # onces par lot
+  min_lot: 0.01
+  lot_step: 0.01
+costs:
+  spread: 0.30           # en prix (USD par once)
+  commission_per_lot: 0  # USD par lot et par côté
+  slippage: 0.05         # en prix, toujours défavorable
 
 strategy:
   name: sma_cross

@@ -7,9 +7,10 @@
 - [x] Données datées sans fuite du futur, contrôle de qualité, chargeur CSV
 - [x] Indicateurs, trois stratégies à règles, moteur de risque (stop, pertes, exposition)
 - [ ] Chargement de données historiques réelles via MT5 (nécessite un compte démo)
-- [ ] Adapter le moteur à XAUUSD : lots, spread et commission, ventes à découvert
-- [ ] Frais, glissement (slippage) et stop-loss dans le backtest
-- [ ] Validation walk-forward et séparation entraînement/test
+- [x] Moteur XAUUSD : lots, spread, commission (achat seulement)
+- [ ] Ventes à découvert (short)
+- [x] Frais, glissement (slippage) et stop-loss dans le backtest
+- [x] Validation walk-forward et jeu de test final mis de côté
 - [ ] MT5 Bridge sur VPS Windows (prix, ordres, logs) et plateforme bot + IA 24h/24
 - [ ] PostgreSQL, Redis et dashboard lecture seule (Start/Stop, % de risque borné)
 - [ ] Hébergement cloud / VPS : conteneurs, déploiement automatisé, environnements étanches, sauvegardes

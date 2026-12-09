@@ -128,3 +128,12 @@ def test_instrument_rounding():
     assert inst.round_lots(0.0299) == pytest.approx(0.02)
     assert inst.round_lots(0.03) == pytest.approx(0.03)
     assert inst.round_lots(0.0099) == 0
+
+
+def test_instrument_and_costs_from_config_dicts():
+    from winner_trading.costs import costs_from_dict, instrument_from_dict
+
+    inst = instrument_from_dict({"name": "XAUUSD", "contract_size": 100, "min_lot": 0.01, "lot_step": 0.01})
+    assert inst.contract_size == 100
+    assert costs_from_dict({"spread": 0.4}).spread == 0.4
+    assert costs_from_dict(None).slippage == CostModel().slippage
