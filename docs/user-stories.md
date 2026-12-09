@@ -39,11 +39,11 @@ CA : `docker build && docker run` lance les tests.
 
 ## Epic 1 : Données de marché
 
-**US-1.1 · Historique OHLCV** (M · P1)
+**US-1.1 · Historique OHLCV** (M · P1, chargeur CSV fait)
 En tant que quant, je veux télécharger des bougies historiques du broker (via MT5) afin de backtester sur des données réelles.
 CA : source MT5 (via le Bridge) ou fichiers exportés ; paramètres symbole (ex. XAUUSD) / timeframe / période ; pagination et reprise sur erreur ; stockage hors dépôt.
 
-**US-1.2 · Qualité des données** (M · P1)
+**US-1.2 · Qualité des données** (M · P1, fait)
 En tant que quant, je veux détecter trous, doublons et valeurs aberrantes afin de ne pas entraîner ni tester sur des données fausses.
 CA : rapport de qualité ; comblement ou rejet documenté ; tests sur jeux défectueux.
 
@@ -51,7 +51,7 @@ CA : rapport de qualité ; comblement ou rejet documenté ; tests sur jeux défe
 En tant que bot, je veux recevoir les prix en continu afin de réagir à la clôture de chaque bougie.
 CA : flux fourni par le Bridge MT5 (US-13.1) ; alerte si aucune donnée depuis N secondes.
 
-**US-1.4 · Horodatage sans fuite du futur** (M · P1)
+**US-1.4 · Horodatage sans fuite du futur** (M · P1, fait)
 En tant que quant, je veux que chaque donnée porte son heure de **disponibilité** afin que le backtest n'utilise jamais une information pas encore publiée.
 CA : test automatique qui échoue si une donnée postérieure à l'instant simulé est lue.
 
@@ -83,11 +83,11 @@ CA : identifiant de version stocké avec chaque résultat.
 
 ## Epic 3 : Indicateurs et signaux à règles
 
-**US-3.1 · Bibliothèque d'indicateurs** (M · P1)
+**US-3.1 · Bibliothèque d'indicateurs** (M · P1, fait)
 En tant que quant, je veux SMA, EMA, RSI, ATR, bandes de Bollinger afin de construire des stratégies et du contexte.
 CA : fonctions pures et testées ; pas de fuite du futur.
 
-**US-3.2 · Plusieurs stratégies à règles** (S · P1)
+**US-3.2 · Plusieurs stratégies à règles** (S · P1, fait)
 En tant que quant, je veux au moins trois stratégies (tendance, retour à la moyenne, cassure) afin de servir de référence.
 CA : même interface `Strategy` que `SmaCross` ; chacune testée.
 
@@ -167,15 +167,15 @@ CA : limites d'exposition globales et par actif.
 En tant que bot, je veux dimensionner chaque position selon le risque par trade.
 CA : `risk.position_size` testé (déjà en place).
 
-**US-6.2 · Stop-loss obligatoire** (M · P1)
+**US-6.2 · Stop-loss obligatoire** (M · P1, moteur fait)
 En tant que propriétaire, je veux qu'aucune position n'existe sans stop afin de plafonner la perte.
 CA : ordre refusé si le stop est absent ; stop placé côté broker en réel.
 
-**US-6.3 · Limites de perte** (M · P1)
+**US-6.3 · Limites de perte** (M · P1, moteur fait)
 En tant que propriétaire, je veux des limites de perte journalière, hebdomadaire et de drawdown maximal afin de stopper le bot en cas de dérive.
 CA : dépassement → arrêt des nouvelles positions ; reprise uniquement manuelle.
 
-**US-6.4 · Limites d'exposition** (M · P1)
+**US-6.4 · Limites d'exposition** (M · P1, moteur fait)
 En tant que propriétaire, je veux un plafond d'exposition totale, de levier et de taille d'ordre afin d'éviter l'erreur fatale.
 CA : levier par défaut = 1 ; plafonds vérifiés avant chaque ordre.
 

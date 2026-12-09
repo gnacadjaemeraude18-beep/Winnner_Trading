@@ -4,7 +4,9 @@
 - [x] Fondations : CI, configurations par environnement, logs structurés, secrets, Docker
 - [x] Stratégie à règles : croisement de moyennes mobiles
 - [x] Broker simulé et moteur de backtest
-- [ ] Chargement de données historiques réelles (MT5 / fichiers)
+- [x] Données datées sans fuite du futur, contrôle de qualité, chargeur CSV
+- [x] Indicateurs, trois stratégies à règles, moteur de risque (stop, pertes, exposition)
+- [ ] Chargement de données historiques réelles via MT5 (nécessite un compte démo)
 - [ ] Adapter le moteur à XAUUSD : lots, spread et commission, ventes à découvert
 - [ ] Frais, glissement (slippage) et stop-loss dans le backtest
 - [ ] Validation walk-forward et séparation entraînement/test

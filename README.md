@@ -26,11 +26,17 @@ src/winner_trading/
 ├── config.py           # Configuration par environnement (backtest / paper / live) et garde-fous
 ├── logs.py             # Logs JSON, identifiant de décision, masquage des secrets
 ├── secrets.py          # Lecture des secrets (variable ou fichier), valeur jamais affichée
-├── risk.py             # Taille de position, stop-loss, limites de risque
+├── risk.py             # Taille de position et moteur de risque (stop, pertes, exposition)
+├── data.py             # Bougies datées, chargeur CSV, règle anti-fuite du futur
+├── quality.py          # Contrôle qualité des données
+├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
+├── validation.py       # Test automatique de non-lecture du futur
 ├── backtest.py         # Moteur de backtest et métriques
 ├── strategies/
 │   ├── base.py         # Interface Strategy et type Signal
-│   └── sma_cross.py    # Stratégie : croisement de moyennes mobiles
+│   ├── sma_cross.py    # Tendance : croisement de moyennes mobiles
+│   ├── mean_reversion.py # Retour à la moyenne (RSI)
+│   └── breakout.py     # Cassure (Donchian)
 └── broker/
     └── paper.py        # Broker simulé (argent fictif)
 tests/                  # Tests unitaires (pytest)
