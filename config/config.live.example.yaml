@@ -27,3 +27,16 @@ risk:
 
 # Confirmation explicite requise pour le mode live (recopier exactement la valeur) :
 live_confirmation: ""   # JE_COMPRENDS_LE_RISQUE_REEL
+
+# Couche IA : l'analyste donne un avis, il n'exécute jamais rien. Clé : variable ANTHROPIC_API_KEY.
+llm:
+  provider: anthropic
+  model: claude-opus-5-5
+  effort: low            # profondeur de réflexion : low, medium, high
+  timeout: 30            # secondes
+  daily_budget: 200      # appels par jour
+  reserved_for_positions: 50  # part réservée à la surveillance des positions ouvertes
+# Règles de cohabitation bot + IA : réglées ici, côté serveur, jamais depuis le tableau de bord.
+decision:
+  confidence_threshold: 0.6  # confiance minimale de l'IA pour confirmer le bot
+  reduced_size: 0.5          # fraction de la taille normale en cas de doute

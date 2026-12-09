@@ -99,31 +99,31 @@ CA : régime exposé au LLM et au moteur de risque.
 
 ## Epic 4 : Couche LLM (l'analyste)
 
-**US-4.1 · Interface fournisseur LLM** (M · P1)
+**US-4.1 · Interface fournisseur LLM** (M · P1, fait)
 En tant que développeur, je veux une abstraction autour du fournisseur LLM afin de changer de modèle sans réécrire le code.
 CA : paramètres modèle, température, délai maximal ; mode « simulé » pour les tests ; clé via secrets.
 
-**US-4.2 · Construction du contexte** (M · P1)
+**US-4.2 · Construction du contexte** (M · P1, base faite, régime et vraies actualités à venir)
 En tant qu'analyste LLM, je veux recevoir un contexte compact et daté (prix récents, indicateurs, régime, actualités, position ouverte) afin de raisonner sans halluciner.
 CA : le contexte contient uniquement des données disponibles à l'instant T ; taille bornée ; format stable.
 
-**US-4.3 · Sortie structurée obligatoire** (M · P1)
+**US-4.3 · Sortie structurée obligatoire** (M · P1, fait)
 En tant que système, je veux que le LLM réponde en JSON validé par un schéma afin de rejeter toute sortie ambiguë.
 CA : champs `direction` (long / short / neutre), `confiance` (0 à 1), `horizon`, `raisonnement_court`, `facteurs_cles`, `risques` ; sortie invalide → signal neutre + log.
 
-**US-4.4 · Prompts versionnés** (M · P1)
+**US-4.4 · Prompts versionnés** (M · P1, fait)
 En tant que développeur, je veux des prompts versionnés dans le dépôt afin de relier chaque décision à la version qui l'a produite.
 CA : version du prompt enregistrée avec chaque signal ; changement de prompt = nouvelle évaluation obligatoire.
 
-**US-4.5 · Robustesse aux pannes** (M · P2)
+**US-4.5 · Robustesse aux pannes** (M · P2, avis neutre en cas de panne fait)
 En tant qu'exploitant, je veux délais d'attente, relances et repli afin qu'une panne du LLM ne bloque ni ne dérègle le bot.
 CA : en cas d'échec → pas de nouvelle position (jamais de décision par défaut risquée) ; positions ouvertes : garde-fou de l'US-5.5.
 
-**US-4.6 · Maîtrise des coûts et de la latence** (S · P2)
+**US-4.6 · Maîtrise des coûts et de la latence** (S · P2, budget, réserve et cache faits)
 En tant que propriétaire, je veux un budget quotidien d'appels et un cache afin de contrôler la dépense.
 CA : plafond configurable ; compteur de tokens et de coût ; appel uniquement à la clôture de bougie ou sur événement ; budget **réservé en priorité** à la surveillance des positions ouvertes (US-4.9).
 
-**US-4.7 · Défense contre l'injection de prompt** (M · P2)
+**US-4.7 · Défense contre l'injection de prompt** (M · P2, fait)
 En tant que propriétaire, je veux que le texte externe (actualités, réseaux) soit traité comme de la donnée afin qu'un article piégé ne puisse pas dicter un ordre.
 CA : contenu externe isolé et balisé ; le LLM n'a accès à aucun outil d'exécution ; tests avec textes malveillants.
 
@@ -139,15 +139,15 @@ CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, vol
 
 ## Epic 5 : Décision hybride (bot à règles + IA)
 
-**US-5.1 · Agrégation des signaux** (M · P1)
+**US-5.1 · Agrégation des signaux** (M · P1, moteur fait, comparaison en backtest à venir)
 En tant que bot, je veux combiner signaux à règles et avis du LLM afin de décider plus finement qu'avec l'un seul.
 CA : règle explicite et configurable (ex. le LLM ne peut que confirmer, réduire ou bloquer un signal à règles) ; comparée en backtest à chaque composant seul.
 
-**US-5.2 · Seuil de confiance** (M · P1)
+**US-5.2 · Seuil de confiance** (M · P1, seuil configurable fait, optimisation hors échantillon à venir)
 En tant que bot, je veux n'agir que si la confiance dépasse un seuil afin d'éviter le bruit.
 CA : seuil optimisé hors échantillon, pas sur les données de test.
 
-**US-5.4 · Règles de cohabitation bot + IA** (M · P1)
+**US-5.4 · Règles de cohabitation bot + IA** (M · P1, table de décision faite)
 En tant que propriétaire, je veux que le bot et l'IA tournent ensemble en permanence, avec des règles claires de qui l'emporte, afin de profiter des deux sans qu'aucun ne décide seul.
 CA : table de décision implémentée (accord = taille normale, doute = taille réduite, désaccord = pas de trade, événement majeur = pause) ; seuils configurés côté serveur, jamais depuis le dashboard ; l'IA ne peut jamais exécuter ni élargir un stop ; chaque décision journalise l'avis du bot, celui de l'IA et le résultat.
 
@@ -207,7 +207,7 @@ CA : rapport exportable ; intervalle de confiance ou test de robustesse.
 En tant que quant, je veux m'assurer que le LLM ne « connaît » pas déjà l'issue des périodes testées afin que le backtest ne soit pas truqué.
 CA : évaluation sur des périodes **postérieures** à la date de connaissance du modèle ; ou données anonymisées ; comparaison avant / après cette date ; limite documentée.
 
-**US-7.5 · Rejouer le LLM de façon déterministe** (S · P1)
+**US-7.5 · Rejouer le LLM de façon déterministe** (S · P1, fait)
 En tant que quant, je veux enregistrer les réponses du LLM afin de rejouer un backtest sans réappeler (ni repayer) le modèle.
 CA : cache clé = (modèle, version du prompt, contexte) ; mode « replay ».
 

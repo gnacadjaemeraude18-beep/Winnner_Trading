@@ -17,6 +17,8 @@
 - [ ] Paper trading en continu avec journal des ordres
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
-- [ ] Agent IA (LLM) : avis structuré, évalué hors échantillon
+- [x] Couche LLM : fournisseur interchangeable, contexte daté, avis structuré, prompts versionnés, budget, rejeu
+- [ ] Agent IA évalué hors échantillon sur de vraies données
 - [ ] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, week-end et gaps
-- [ ] Décideur hybride : bot et IA cohabitent selon des règles claires, comparé en backtest
+- [x] Décideur hybride : table de décision bot + IA
+- [ ] Décideur hybride comparé en backtest à chaque composant seul

@@ -30,6 +30,8 @@ src/winner_trading/
 ├── data.py             # Bougies datées, chargeur CSV, règle anti-fuite du futur
 ├── quality.py          # Contrôle qualité des données
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
+├── llm/                # Couche IA : fournisseur, contexte, avis structuré, prompts, budget et rejeu
+├── decider.py          # Décideur hybride : règles + avis de l'IA
 ├── validation.py       # Test automatique de non-lecture du futur
 ├── backtest.py         # Backtest simple (historique, conservé pour les tests)
 ├── backtester.py       # Backtest réaliste : spread, slippage, stop, lots, moteur de risque
