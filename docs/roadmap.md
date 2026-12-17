@@ -19,6 +19,8 @@
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
 - [x] Couche LLM : fournisseur interchangeable, contexte daté, avis structuré, prompts versionnés, budget, rejeu
 - [ ] Agent IA évalué hors échantillon sur de vraies données
-- [ ] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, week-end et gaps
+- [x] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, durée maximale
+- [x] Surveillance IA des positions ouvertes et chien de garde (testé par panne simulée)
+- [ ] Sorties avant la fermeture du marché, week-end et gaps
 - [x] Décideur hybride : table de décision bot + IA
 - [ ] Décideur hybride comparé en backtest à chaque composant seul

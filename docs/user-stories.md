@@ -131,7 +131,7 @@ CA : contenu externe isolé et balisé ; le LLM n'a accès à aucun outil d'exé
 En tant qu'utilisateur, je veux lire pourquoi une décision a été prise afin de la contester ou l'améliorer.
 CA : raisonnement et facteurs stockés avec chaque signal et visibles dans le tableau de bord.
 
-**US-4.9 · Surveillance continue des positions ouvertes** (M · P2)
+**US-4.9 · Surveillance continue des positions ouvertes** (M · P2, moteur fait, rejeu en backtest à venir)
 En tant que propriétaire, je veux que l'IA analyse chaque position ouverte en continu, tant qu'elle existe, afin qu'aucun trade ne reste sans surveillance.
 CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, volatilité anormale, publication macro) et au moins toutes les N minutes ; chaque examen produit un avis daté (garder, resserrer le stop, réduire, clôturer) enregistré avec la position ; l'IA ne peut jamais élargir un stop ni exécuter ; le backtest rejoue ces examens à chaque bougie (cache, US-7.5) ; dernier examen visible dans le dashboard ; les sorties qui en découlent suivent l'Epic 14.
 
@@ -151,7 +151,7 @@ CA : seuil optimisé hors échantillon, pas sur les données de test.
 En tant que propriétaire, je veux que le bot et l'IA tournent ensemble en permanence, avec des règles claires de qui l'emporte, afin de profiter des deux sans qu'aucun ne décide seul.
 CA : table de décision implémentée (accord = taille normale, doute = taille réduite, désaccord = pas de trade, événement majeur = pause) ; seuils configurés côté serveur, jamais depuis le dashboard ; l'IA ne peut jamais exécuter ni élargir un stop ; chaque décision journalise l'avis du bot, celui de l'IA et le résultat.
 
-**US-5.5 · Garde-fou : jamais de trade sans surveillance IA** (M · P2)
+**US-5.5 · Garde-fou : jamais de trade sans surveillance IA** (M · P2, fait, testé par panne simulée)
 En tant que propriétaire, je veux qu'une position ne reste jamais sans surveillance de l'IA afin de limiter le risque si l'IA tombe en panne.
 CA : un chien de garde détecte l'absence d'examen au-delà du délai maximal (configurable) ; alerte immédiate et aucune nouvelle entrée ; le bot passe en gestion prudente (stop resserré, réduction partielle) ; si l'IA ne revient pas avant la limite finale, la politique de repli s'applique (par défaut : clôture) ; reprise automatique après un examen IA valide ; testé en simulant une panne du LLM.
 
@@ -384,27 +384,27 @@ CA : délai configurable ; reprise uniquement après confirmation de la réconci
 
 Un trade n'a pas besoin d'atteindre son stop-loss ou son take-profit pour se fermer : il peut aussi se fermer sur une règle du bot ou sur un avis de l'IA. Le **stop-loss reste obligatoire** ; seul le take-profit est optionnel. L'IA recommande, le bot exécute, le moteur de risque garde le veto.
 
-**US-14.1 · Catalogue et priorité des sorties** (M · P1)
+**US-14.1 · Catalogue et priorité des sorties** (M · P1, fait)
 En tant que propriétaire, je veux une liste fermée des causes de sortie et un ordre de priorité afin que deux causes simultanées ne produisent jamais de conflit.
 CA : causes prises en charge : coupe-circuit ou limite de perte, stop-loss, chien de garde (US-5.5), événement majeur (US-14.11), règle du bot, avis de l'IA, take-profit, durée maximale ; priorité testée (la plus haute l'emporte) ; l'avis de l'IA ne peut jamais retarder ni annuler une sortie plus prioritaire.
 
-**US-14.2 · Stop-loss obligatoire, jamais élargi** (M · P1)
+**US-14.2 · Stop-loss obligatoire, jamais élargi** (M · P1, règle faite, confirmation par le broker à venir)
 En tant que propriétaire, je veux que chaque position ait un stop-loss posé chez le broker, qui ne puisse que se resserrer, afin de plafonner la perte quoi qu'il arrive.
 CA : stop confirmé par le broker à l'ouverture, sinon la position est fermée aussitôt ; seuls déplacements autorisés : resserrer, point mort, stop suiveur ; toute tentative d'élargir est refusée et journalisée, qu'elle vienne du bot ou de l'IA.
 
-**US-14.3 · Take-profit optionnel et sorties partielles** (S · P1)
+**US-14.3 · Take-profit optionnel et sorties partielles** (S · P1, moteur fait, test en backtest à venir)
 En tant que quant, je veux un take-profit configurable (fixe, multiple du risque, aucun) et des sorties partielles afin de sécuriser des gains.
 CA : après une sortie partielle, le stop passe au point mort ; paramètres testés en backtest.
 
-**US-14.4 · Sortie sur avis de l'IA avec seuil de confiance** (M · P1)
+**US-14.4 · Sortie sur avis de l'IA avec seuil de confiance** (M · P1, fait)
 En tant que propriétaire, je veux qu'un avis « clôturer » ou « réduire » de l'IA ne soit appliqué qu'au-dessus d'un seuil de confiance élevé afin d'éviter les sorties sur un doute.
 CA : seuil de sortie supérieur au seuil d'entrée ; avis confirmé sur N examens consécutifs, sauf alerte d'événement critique ; l'ordre passe par le bot et le moteur de risque ; l'IA ne ferme jamais elle-même.
 
-**US-14.5 · Anti-bascule** (M · P1)
+**US-14.5 · Anti-bascule** (M · P1, fait)
 En tant que propriétaire, je veux limiter les changements d'avis afin que l'IA ne coupe pas un trade à chaque bougie.
 CA : nombre minimal de bougies entre deux changements d'avis ; pas de réouverture en sens inverse avant un délai ; nombre de sorties IA par trade mesuré et plafonné.
 
-**US-14.6 · Sortie par durée maximale** (S · P1)
+**US-14.6 · Sortie par durée maximale** (S · P1, fait)
 En tant que quant, je veux fermer un trade qui dure trop longtemps sans progresser afin de libérer le capital.
 CA : durée maximale et seuil de progression configurables ; cause « durée » journalisée.
 
