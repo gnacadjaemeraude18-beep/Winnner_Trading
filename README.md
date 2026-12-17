@@ -31,6 +31,8 @@ src/winner_trading/
 ├── quality.py          # Contrôle qualité des données
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Couche IA : fournisseur, contexte, avis structuré, prompts, budget et rejeu
+├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
+├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
 ├── supervision.py      # Surveillance IA des positions ouvertes et chien de garde
 ├── decider.py          # Décideur hybride : règles + avis de l'IA

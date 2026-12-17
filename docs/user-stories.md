@@ -131,7 +131,7 @@ CA : contenu externe isolé et balisé ; le LLM n'a accès à aucun outil d'exé
 En tant qu'utilisateur, je veux lire pourquoi une décision a été prise afin de la contester ou l'améliorer.
 CA : raisonnement et facteurs stockés avec chaque signal et visibles dans le tableau de bord.
 
-**US-4.9 · Surveillance continue des positions ouvertes** (M · P2, moteur fait, rejeu en backtest à venir)
+**US-4.9 · Surveillance continue des positions ouvertes** (M · P2, fait en backtest, rejeu sur données réelles à venir)
 En tant que propriétaire, je veux que l'IA analyse chaque position ouverte en continu, tant qu'elle existe, afin qu'aucun trade ne reste sans surveillance.
 CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, volatilité anormale, publication macro) et au moins toutes les N minutes ; chaque examen produit un avis daté (garder, resserrer le stop, réduire, clôturer) enregistré avec la position ; l'IA ne peut jamais élargir un stop ni exécuter ; le backtest rejoue ces examens à chaque bougie (cache, US-7.5) ; dernier examen visible dans le dashboard ; les sorties qui en découlent suivent l'Epic 14.
 
@@ -139,7 +139,7 @@ CA : réexamen à chaque nouvelle bougie, à chaque événement (actualité, vol
 
 ## Epic 5 : Décision hybride (bot à règles + IA)
 
-**US-5.1 · Agrégation des signaux** (M · P1, moteur fait, comparaison en backtest à venir)
+**US-5.1 · Agrégation des signaux** (M · P1, moteur et comparaison faits, mesure sur données réelles à venir)
 En tant que bot, je veux combiner signaux à règles et avis du LLM afin de décider plus finement qu'avec l'un seul.
 CA : règle explicite et configurable (ex. le LLM ne peut que confirmer, réduire ou bloquer un signal à règles) ; comparée en backtest à chaque composant seul.
 
@@ -211,7 +211,7 @@ CA : évaluation sur des périodes **postérieures** à la date de connaissance 
 En tant que quant, je veux enregistrer les réponses du LLM afin de rejouer un backtest sans réappeler (ni repayer) le modèle.
 CA : cache clé = (modèle, version du prompt, contexte) ; mode « replay ».
 
-**US-7.6 · Valeur ajoutée du LLM** (M · P1)
+**US-7.6 · Valeur ajoutée du LLM** (M · P1, tableau comparatif fait, décision sur données réelles à venir)
 En tant que propriétaire, je veux comparer, comme points de référence : bot seul, IA seule, bot + IA, et simple « acheter et garder » afin de prouver que le LLM apporte quelque chose.
 CA : tableau comparatif net de frais ; décision « on garde le LLM » fondée sur ces chiffres.
 
@@ -392,7 +392,7 @@ CA : causes prises en charge : coupe-circuit ou limite de perte, stop-loss, chie
 En tant que propriétaire, je veux que chaque position ait un stop-loss posé chez le broker, qui ne puisse que se resserrer, afin de plafonner la perte quoi qu'il arrive.
 CA : stop confirmé par le broker à l'ouverture, sinon la position est fermée aussitôt ; seuls déplacements autorisés : resserrer, point mort, stop suiveur ; toute tentative d'élargir est refusée et journalisée, qu'elle vienne du bot ou de l'IA.
 
-**US-14.3 · Take-profit optionnel et sorties partielles** (S · P1, moteur fait, test en backtest à venir)
+**US-14.3 · Take-profit optionnel et sorties partielles** (S · P1, fait en backtest)
 En tant que quant, je veux un take-profit configurable (fixe, multiple du risque, aucun) et des sorties partielles afin de sécuriser des gains.
 CA : après une sortie partielle, le stop passe au point mort ; paramètres testés en backtest.
 
@@ -420,7 +420,7 @@ CA : confirmation obligatoire ; relances limitées puis alerte critique ; récon
 En tant que propriétaire, je veux, pour chaque sortie, la cause, l'avis du bot, l'avis de l'IA, le résultat et la durée afin de comprendre et d'améliorer le système.
 CA : enregistré dans PostgreSQL ; visible dans le dashboard ; exploitable par la revue post-trade (US-12.3).
 
-**US-14.10 · Valeur des sorties de l'IA** (M · P1)
+**US-14.10 · Valeur des sorties de l'IA** (M · P1, mesure faite, résultat sur données réelles à venir)
 En tant que propriétaire, je veux comparer les sorties par règles seules et les sorties avec l'IA afin de ne garder que celles qui apportent un gain net.
 CA : mesure des sorties qui ont évité une perte et de celles qui ont coupé un gain ; résultat net de frais, intégré à la comparaison de l'US-7.6 ; si les sorties IA dégradent le résultat, retour aux sorties par règles.
 
