@@ -32,6 +32,7 @@ src/winner_trading/
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Couche IA : fournisseur, contexte, avis structuré, prompts, budget et rejeu
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
+├── cli_compare.py      # Commande « compare » : lance la comparaison sur un CSV (estimation, plafond, rejeu)
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
 ├── supervision.py      # Surveillance IA des positions ouvertes et chien de garde
@@ -88,3 +89,14 @@ Trois environnements : `backtest`, `paper` (défaut) et `live`. Copier `config/c
 ## Licence
 
 À définir.
+
+## Comparer le bot, l'IA et l'hybride sur ton historique
+
+```bash
+# 1. Estimer le nombre d'appels IA et le coût, sans rien appeler
+python -m winner_trading compare --csv xauusd_h1.csv --strategy sma_cross:20,50 --dry-run
+# 2. Rejouer des avis déjà enregistrés (aucun appel, aucun coût)
+python -m winner_trading compare --csv xauusd_h1.csv --strategy sma_cross:20,50 --provider replay --record avis.json --out resultat.json
+```
+
+Le fournisseur d'IA est interchangeable (`src/winner_trading/llm/provider.py`). Le jeu de test final est mis de côté : `--final-test` ne s'utilise qu'une fois, quand tout est réglé.

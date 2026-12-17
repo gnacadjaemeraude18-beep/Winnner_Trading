@@ -112,6 +112,6 @@ def compare_modes(series: CandleSeries, strategy: Strategy, advisor: Advisor, **
     cs = kwargs.get("costs")
     spread = cs.spread if cs else 0.30
     slip = cs.slippage if cs else 0.05
-    first, final = series.candles[0].open, series.candles[-1].close
+    first, final = series.candles[kwargs.get("trade_from", 0)].open, series.candles[-1].close
     hold = (final - first - spread - 2 * slip) / first
     return Comparison(runs, metrics, exit_value(runs["hybride_entree"], runs["hybride_complet"]), hold)

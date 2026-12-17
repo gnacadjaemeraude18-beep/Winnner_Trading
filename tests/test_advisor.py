@@ -92,3 +92,20 @@ def test_replay_is_tied_to_prompt_version(tmp_path, monkeypatch):
     replay, _ = make([], replay_only=True)
     replay.load(path)
     assert not replay.advise("c", NOW).valid  # nouvelle version de prompt : il faut réévaluer
+
+
+def test_total_budget_caps_real_calls_for_the_whole_run():
+    a, prov = make(lambda s, u: adv(), daily_budget=10**6, reserved_for_positions=0, total_budget=3)
+    results = [a.advise(f"c{i}", NOW + timedelta(days=i)) for i in range(5)]  # un jour différent à chaque fois
+    assert [r.valid for r in results] == [True, True, True, False, False]
+    assert len(prov.calls) == 3 and a.calls_made == 3 and a.refused_budget == 2
+    assert "budget total" in results[-1].error
+    assert a.advise("c0", NOW).valid  # un contexte déjà payé reste servi par le cache
+
+
+def test_cache_and_replay_do_not_count_against_total_budget():
+    a, _ = make(lambda s, u: adv(), total_budget=1)
+    a.advise("x", NOW)
+    for _ in range(5):
+        assert a.advise("x", NOW).valid
+    assert a.calls_made == 1

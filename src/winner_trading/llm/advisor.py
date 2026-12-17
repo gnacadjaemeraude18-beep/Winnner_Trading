@@ -44,6 +44,7 @@ class Advisor:
         price_in_per_mtok: float = 0.0,
         price_out_per_mtok: float = 0.0,
         replay_only: bool = False,
+        total_budget: int | None = None,
     ):
         if reserved_for_positions > daily_budget:
             raise ValueError("la réserve ne peut pas dépasser le budget")
@@ -52,11 +53,14 @@ class Advisor:
         self.reserved = reserved_for_positions
         self.price_in, self.price_out = price_in_per_mtok, price_out_per_mtok
         self.replay_only = replay_only
+        self.total_budget = total_budget  # plafond d'appels réels sur toute la durée (backtest)
+        self.calls_made = 0
         self._cache: dict[str, Advice] = {}
         self._day: date | None = None
         self._used = {ENTRY: 0, POSITION: 0}
         self.cache_hits = 0
         self.refused_budget = 0
+        self.replay_misses = 0
 
     # -- budget ------------------------------------------------------------------
     def _roll_day(self, now: datetime) -> None:
@@ -85,12 +89,17 @@ class Advisor:
             self.cache_hits += 1
             return self._cache[key]
         if self.replay_only:
+            self.replay_misses += 1
             return neutral("rejeu : contexte absent de l'enregistrement")
         self._roll_day(now)
         if not self._allowed(purpose):
             self.refused_budget += 1
             return neutral("budget quotidien d'appels épuisé")
+        if self.total_budget is not None and self.calls_made >= self.total_budget:
+            self.refused_budget += 1
+            return neutral("budget total d'appels épuisé")
         self._used[purpose] += 1
+        self.calls_made += 1
         advice = self.analyst.advise(context, now)
         if advice.valid:  # une panne ne doit pas être mise en cache : on réessaiera
             self._cache[key] = advice

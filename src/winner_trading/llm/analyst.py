@@ -19,11 +19,13 @@ class Analyst:
         self.input_tokens = 0
         self.output_tokens = 0
         self.calls = 0
+        self.failures = 0  # appels en échec ou sorties invalides
 
     def advise(self, context: str, now: datetime | None = None) -> Advice:
         try:
             resp = self.provider.complete(SYSTEM_PROMPT, context, ADVICE_SCHEMA)
         except LLMError as e:
+            self.failures += 1
             log.warning("llm_indisponible", extra={"erreur": str(e), "prompt": PROMPT_VERSION})
             return neutral(f"LLM indisponible : {e}").with_meta(PROMPT_VERSION, getattr(self.provider, "name", ""))
         self.calls += 1
@@ -31,5 +33,6 @@ class Analyst:
         self.output_tokens += resp.output_tokens
         advice = parse_advice(resp.text)
         if not advice.valid:
+            self.failures += 1
             log.warning("sortie_llm_invalide", extra={"erreur": advice.error, "prompt": PROMPT_VERSION})
         return advice.with_meta(PROMPT_VERSION, resp.model)
