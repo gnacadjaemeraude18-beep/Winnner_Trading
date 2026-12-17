@@ -3,9 +3,12 @@
 Le reste du code ne connaît que `LLMProvider`. Changer de modèle ou de fournisseur ne touche
 que ce fichier. Le LLM n'a accès à AUCUN outil : il renvoie du texte, rien d'autre (US-4.7).
 """
+import json
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlparse
 
 from ..secrets import get_secret
 
@@ -119,3 +122,61 @@ class AnthropicProvider:
             input_tokens=getattr(usage, "input_tokens", 0) or 0,
             output_tokens=getattr(usage, "output_tokens", 0) or 0,
         )
+
+
+def _http_post_json(url: str, payload: dict, timeout: float) -> dict:
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+class OllamaProvider:
+    """Modèle open source servi par Ollama (sur notre propre serveur) : aucun coût par appel.
+
+    - sortie contrainte par le schéma JSON (`format`), puis revalidée par notre code ;
+    - déterministe : température 0 et graine fixe (les avis sont de toute façon enregistrés pour le rejeu) ;
+    - aucune clé : l'adresse du serveur est locale (`http://localhost:11434` par défaut) ;
+    - un modèle lent n'est pas une erreur : le délai est large (un serveur sans carte graphique
+      peut mettre plusieurs minutes), et une réponse tronquée est rejetée.
+    """
+
+    name = "ollama"
+
+    def __init__(
+        self,
+        model: str = "qwen3:14b",
+        *,
+        base_url: str = "http://localhost:11434",
+        timeout: float = 600.0,
+        max_tokens: int = 800,
+        seed: int = 0,
+        think: bool | None = None,
+        http_post: Callable[[str, dict, float], dict] | None = None,
+    ):
+        if urlparse(base_url).scheme not in ("http", "https"):
+            raise ValueError("base_url doit commencer par http:// ou https://")
+        self.model, self.base_url, self.timeout = model, base_url.rstrip("/"), timeout
+        self.max_tokens, self.seed, self.think = max_tokens, seed, think
+        self._post = http_post or _http_post_json
+
+    def complete(self, system: str, user: str, schema: dict[str, Any]) -> LLMResponse:
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "stream": False,
+            "format": schema,
+            "options": {"temperature": 0, "seed": self.seed, "num_predict": self.max_tokens},
+        }
+        if self.think is not None:  # modèles à « réflexion » : la couper rend l'appel bien plus rapide
+            payload["think"] = self.think
+        try:
+            data = self._post(f"{self.base_url}/api/chat", payload, self.timeout)
+        except (OSError, ValueError) as e:  # réseau, délai, HTTP, JSON illisible
+            raise LLMError(f"Ollama indisponible : {type(e).__name__}") from e
+        content = (data.get("message") or {}).get("content") if isinstance(data, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise LLMError("Réponse Ollama vide")
+        if data.get("done_reason") == "length":
+            raise LLMError("Réponse Ollama tronquée (max_tokens trop bas)")
+        return LLMResponse(content, self.model, int(data.get("prompt_eval_count") or 0), int(data.get("eval_count") or 0))

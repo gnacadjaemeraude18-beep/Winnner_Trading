@@ -21,7 +21,7 @@ from .costs import costs_from_dict, instrument_from_dict
 from .data import CandleSeries, DataError, dedupe_sorted, load_csv
 from .decider import DecisionConfig
 from .exits import ExitConfig
-from .llm import Analyst, AnthropicProvider, FakeProvider, LLMProvider
+from .llm import Analyst, AnthropicProvider, FakeProvider, LLMProvider, OllamaProvider
 from .llm.advisor import Advisor
 from .llm.prompts import PROMPT_VERSION
 from .quality import check_quality
@@ -125,9 +125,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--utc-offset-hours", type=float, default=0.0, help="décalage horaire du serveur du broker")
     p.add_argument("--strategy", default="sma_cross:20,50", help="sma_cross:20,50 | mean_reversion:14,30,70 | breakout:20")
     p.add_argument("--config", help="fichier YAML (instrument, costs, decision, exits, supervision, risk)")
-    p.add_argument("--provider", choices=("anthropic", "replay"), default="replay")
+    p.add_argument("--provider", choices=("ollama", "anthropic", "replay"), default="replay",
+                   help="ollama = modèle open source sur notre serveur (gratuit) ; anthropic = payant, déconseillé")
     p.add_argument("--model", default=None)
-    p.add_argument("--effort", default="low")
+    p.add_argument("--effort", default="low", help="profondeur de réflexion (anthropic seulement)")
+    p.add_argument("--ollama-url", default="http://localhost:11434")
+    p.add_argument("--timeout", type=float, default=600.0, help="délai par appel en secondes (ollama)")
+    p.add_argument("--no-think", action="store_true", help="coupe la réflexion des modèles qui en ont (plus rapide)")
+    p.add_argument("--seconds-per-call", type=float, default=30.0, help="durée estimée d'un appel, pour l'estimation du temps")
     p.add_argument("--max-calls", type=int, help="plafond dur d'appels réels (obligatoire avec anthropic)")
     p.add_argument("--record", help="fichier JSON des avis déjà obtenus (lu au départ, mis à jour à la fin)")
     p.add_argument("--price-in", type=float, help="$ par million de tokens en entrée")
@@ -159,7 +164,8 @@ def _run(args, provider_factory, out) -> int:
     strategy = parse_strategy(args.strategy)
     kwargs = backtest_kwargs(load_settings(args.config))
     cfg = load_settings(args.config)
-    model = args.model or cfg.get("llm", {}).get("model", "claude-opus-5-5")
+    default_model = "qwen3:14b" if args.provider == "ollama" else "claude-opus-5-5"
+    model = args.model or cfg.get("llm", {}).get("model", default_model)
 
     if args.final_test:
         out("*** JEU DE TEST FINAL : à n'utiliser qu'une seule fois. Ne plus rien régler après l'avoir regardé. ***")
@@ -169,11 +175,17 @@ def _run(args, provider_factory, out) -> int:
 
     calls, t_in, t_out = estimate(run_series, strategy, kwargs)
     p_in, p_out = args.price_in, args.price_out
-    if p_in is None or p_out is None:
+    if args.provider == "ollama":
+        p_in = p_out = 0.0  # modèle sur notre serveur : aucun coût par appel
+    elif p_in is None or p_out is None:
         p_in, p_out = PRICES.get(model, (None, None))
     cost = cost_of(t_in, t_out, p_in, p_out) if p_in is not None else None
-    out(f"Estimation (borne haute) : {calls} appels, ~{t_in} tokens en entrée, ~{t_out} en sortie"
-        + (f", coût ~{cost:.2f} $ avec {model}" if cost is not None else ", coût inconnu (donner --price-in/--price-out)"))
+    line = f"Estimation (borne haute) : {calls} appels, ~{t_in} tokens en entrée, ~{t_out} en sortie"
+    if args.provider == "ollama":
+        line += f", coût 0 $, durée ~{calls * args.seconds_per_call / 3600:.1f} h à {args.seconds_per_call:.0f} s par appel (à mesurer avec llm-check)"
+    else:
+        line += f", coût ~{cost:.2f} $ avec {model}" if cost is not None else ", coût inconnu (donner --price-in/--price-out)"
+    out(line)
     if args.dry_run:
         return EXIT_OK
 
@@ -183,6 +195,13 @@ def _run(args, provider_factory, out) -> int:
         if record is None or not record.exists():
             raise CliError("le mode replay exige --record vers un fichier existant")
         provider: LLMProvider = FakeProvider([])  # jamais appelé en rejeu
+    elif args.provider == "ollama":
+        if args.max_calls is not None and calls > args.max_calls:
+            out(f"Refusé : l'estimation ({calls}) dépasse --max-calls ({args.max_calls}).")
+            return EXIT_REFUSED
+        make = provider_factory or (lambda m, effort: OllamaProvider(
+            m, base_url=args.ollama_url, timeout=args.timeout, think=False if args.no_think else None))
+        provider = make(model, args.effort)
     else:
         if args.max_calls is None or not args.yes:
             out("Refusé : avec Claude, --max-calls et --yes sont obligatoires (cela dépense de l'argent réel).")

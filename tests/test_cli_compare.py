@@ -177,3 +177,25 @@ def test_bad_inputs_give_clean_errors(tmp_path):
 def test_main_dispatches_the_compare_subcommand(csv_file, capsys):
     assert main(["compare", "--csv", csv_file, "--strategy", "sma_cross:5,20", "--dry-run"]) == 0
     assert "Estimation" in capsys.readouterr().out
+
+
+def test_ollama_provider_is_free_needs_no_key_and_no_confirmation(csv_file, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    out = Out()
+    code = run(["--csv", csv_file, "--strategy", "sma_cross:5,20", "--provider", "ollama"],
+               provider_factory=lambda m, e: FakeProvider(lambda s, u: answer()), out=out)
+    assert code == 0 and "coût 0 $" in out.text and "Rendement net" in out.text
+
+
+def test_ollama_dry_run_estimates_time_not_money(csv_file):
+    out = Out()
+    assert run(["--csv", csv_file, "--strategy", "sma_cross:5,20", "--provider", "ollama", "--dry-run",
+                "--seconds-per-call", "60"], out=out) == 0
+    assert "durée" in out.text and "60 s par appel" in out.text and "coût 0 $" in out.text
+
+
+def test_ollama_still_respects_an_optional_call_cap(csv_file):
+    out = Out()
+    assert run(["--csv", csv_file, "--strategy", "sma_cross:5,20", "--provider", "ollama", "--max-calls", "1"],
+               provider_factory=lambda m, e: FakeProvider([]), out=out) == 2
+    assert "dépasse --max-calls" in out.text

@@ -32,6 +32,7 @@ src/winner_trading/
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Couche IA : fournisseur, contexte, avis structuré, prompts, budget et rejeu
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
+├── llm_check.py        # Commande « llm-check » : un modèle respecte-t-il le format et le rythme ?
 ├── cli_compare.py      # Commande « compare » : lance la comparaison sur un CSV (estimation, plafond, rejeu)
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
@@ -100,3 +101,14 @@ python -m winner_trading compare --csv xauusd_h1.csv --strategy sma_cross:20,50 
 ```
 
 Le fournisseur d'IA est interchangeable (`src/winner_trading/llm/provider.py`). Le jeu de test final est mis de côté : `--final-test` ne s'utilise qu'une fois, quand tout est réglé.
+
+## IA open source (aucun coût par appel)
+
+Le modèle tourne sur notre serveur avec [Ollama](https://ollama.com). Guide d'installation et choix du modèle : [docs/serveur-ia.md](docs/serveur-ia.md).
+
+```bash
+# Le modèle respecte-t-il le format et tient-il le rythme ? (avant tout backtest)
+python -m winner_trading llm-check --model qwen3:14b --csv xauusd_h1.csv
+# Comparer bot, IA et hybride (gratuit, mais lent sans carte graphique : voir --dry-run pour la durée)
+python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --model qwen3:14b --record avis.json --out resultat.json
+```

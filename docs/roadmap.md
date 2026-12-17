@@ -18,6 +18,7 @@
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
 - [x] Couche LLM : fournisseur interchangeable, contexte daté, avis structuré, prompts versionnés, budget, rejeu
+- [x] IA open source sur notre serveur (Ollama), commandes llm-check et compare
 - [ ] Agent IA évalué hors échantillon sur de vraies données
 - [x] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, durée maximale
 - [x] Surveillance IA des positions ouvertes et chien de garde (testé par panne simulée)

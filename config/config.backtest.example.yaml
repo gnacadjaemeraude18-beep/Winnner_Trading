@@ -25,12 +25,12 @@ risk:
   max_risk_per_trade: 0.02  # plafond ; risk_per_trade ne doit jamais le dépasser
   stop_loss_pct: 0.02
 
-# Couche IA : l'analyste donne un avis, il n'exécute jamais rien. Clé : variable ANTHROPIC_API_KEY.
+# Couche IA : l'analyste donne un avis, il n'exécute jamais rien. Aucune clé nécessaire.
 llm:
-  provider: anthropic
-  model: claude-opus-5-5
-  effort: low            # profondeur de réflexion : low, medium, high
-  timeout: 30            # secondes
+  provider: ollama        # modèle open source sur notre serveur : aucun coût par appel
+  model: qwen3:14b        # à choisir avec : python -m winner_trading llm-check --model <nom>
+  url: http://localhost:11434
+  timeout: 600           # secondes : sans carte graphique, un appel peut durer plusieurs minutes
   daily_budget: 200      # appels par jour
   reserved_for_positions: 50  # part réservée à la surveillance des positions ouvertes
 # Règles de cohabitation bot + IA : réglées ici, côté serveur, jamais depuis le tableau de bord.
