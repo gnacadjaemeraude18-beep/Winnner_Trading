@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WINNER-T AI — Tableau de Bord de Trading</title>
+  <!--
+    MAQUETTE DE RÉFÉRENCE fournie par le propriétaire du projet (18 décembre 2026).
+    Prototype statique : toutes les données sont FICTIVES (soldes, trades, actifs) et rien n'est connecté.
+    Le vrai tableau de bord (US-13.8 à US-13.10) s'en inspire ; les écarts à traiter sont listés dans
+    docs/user-stories.md, section « Dashboard : maquette de référence ».
+    À ouvrir directement dans un navigateur.
+  -->
+  <style>
+    :root {
+      --bg-base: #0B0F17;
+      --bg-card: #131823;
+      --bg-card-hover: #182030;
+      --bg-input: #0E131D;
+      --border: #1E293B;
+      --border-strong: #2E3D56;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.12);
+      --coral: #F43F5E;
+      --coral-dim: rgba(244, 63, 94, 0.12);
+      --accent: #6366F1;
+      --accent-soft: #818CF8;
+      --accent-dim: rgba(99, 102, 241, 0.14);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .text-pos { color: var(--emerald); }
+    .text-neg { color: var(--coral); }
+    .text-muted { color: var(--text-secondary); }
+
+    .app-container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #3B82F6);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab:hover { color: var(--text-primary); }
+    .nav-tab.active { background: #1E293B; color: #FFFFFF; }
+
+    .header-balance-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 700;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .header-balance-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); }
+      100% { background-color: var(--bg-card); border-color: var(--border); }
+    }
+
+    @keyframes flashRed {
+      0% { background-color: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); }
+      100% { background-color: var(--bg-card); border-color: var(--border); }
+    }
+
+    .flash-up { animation: flashGreen 0.7s ease; }
+    .flash-down { animation: flashRed 0.7s ease; }
+
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view-section.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .day-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .day-banner h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .day-banner p { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: #5558E6; border-color: #5558E6; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .kpi-label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 500; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; color: #FFFFFF; line-height: 1.2; }
+    .kpi-sub { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+    .card-subtitle { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 0.86rem; }
+
+    thead th {
+      text-align: left;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr.clickable:hover { background-color: var(--bg-card-hover); }
+    tbody td { padding: 15px 14px; white-space: nowrap; }
+
+    .date-group-row td {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dir-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .dir-pill.buy { background: var(--emerald-dim); color: var(--emerald); }
+    .dir-pill.sell { background: var(--coral-dim); color: var(--coral); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .status-pill.open { background: var(--accent-dim); color: var(--accent-soft); }
+    .status-pill.closed { background: rgba(148, 163, 184, 0.12); color: #CBD5E1; }
+
+    .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .period-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .period-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .period-btn:hover { color: var(--text-primary); }
+    .period-btn.active { background: #1E293B; color: #FFFFFF; }
+
+    .control-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .control-input:focus { border-color: var(--accent); }
+
+    .journal-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-label { font-size: 0.74rem; color: var(--text-muted); }
+    .summary-value { font-size: 1.18rem; font-weight: 700; }
+
+    .settings-wrap { display: flex; justify-content: center; padding-top: 8px; }
+
+    .settings-card {
+      width: 100%;
+      max-width: 580px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .profile-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .profile-badge.conservateur { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.28); }
+    .profile-badge.equilibre { background: var(--accent-dim); color: var(--accent-soft); border: 1px solid rgba(99, 102, 241, 0.3); }
+    .profile-badge.agressif { background: var(--coral-dim); color: var(--coral); border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    .risk-input-row { display: flex; align-items: center; gap: 16px; }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1E293B;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .risk-number-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 10px;
+    }
+
+    .risk-number-wrap input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 9px 4px;
+      text-align: right;
+      outline: none;
+    }
+
+    .risk-number-wrap span { color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
+
+    .quick-risk-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .quick-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .quick-btn:hover { color: #FFFFFF; border-color: var(--border-strong); }
+    .quick-btn.active { background: var(--accent-dim); color: var(--accent-soft); border-color: rgba(99, 102, 241, 0.45); }
+
+    .risk-calc-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .risk-calc-box strong { color: #FFFFFF; font-weight: 700; }
+    .risk-calc-box .risk-euro-highlight { color: var(--accent-soft); font-weight: 700; }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.65);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 80;
+    }
+
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(400px, 100vw);
+      background: #0F141F;
+      border-left: 1px solid var(--border-strong);
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-btn:hover { color: #FFFFFF; }
+
+    .drawer-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .detail-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .detail-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 3px; }
+    .detail-value { font-size: 0.96rem; font-weight: 700; }
+
+    .ai-reason-box {
+      background: var(--accent-dim);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .ai-reason-box h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-soft);
+      margin-bottom: 8px;
+    }
+
+    .ai-reason-box p { font-size: 0.85rem; color: #E2E8F0; line-height: 1.55; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background: #131823;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #F1F5F9;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 120;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .app-container { padding: 16px 14px 48px; gap: 20px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .journal-summary { grid-template-columns: 1fr; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .nav-tabs { width: 100%; justify-content: space-between; }
+      .nav-tab { flex: 1; text-align: center; padding: 8px 10px; font-size: 0.8rem; }
+      .settings-card { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          WINNER-T AI
+          <span class="live-pill" title="Connecté à MetaTrader 5">
+            <span class="live-dot"></span>
+            Live
+          </span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Navigation principale">
+        <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true">Vue d'ensemble</button>
+        <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">Journal</button>
+        <button class="nav-tab" data-tab="settings" role="tab" aria-selected="false">Paramètres</button>
+      </nav>
+
+      <div id="headerBalanceBadge" class="header-balance-badge" aria-live="polite">
+        <span class="header-balance-label">Solde</span>
+        <span id="headerBalanceValue" class="tabular">12 450,00 €</span>
+      </div>
+    </header>
+
+    <main id="tab-overview" class="view-section active">
+      <div class="day-banner">
+        <div>
+          <h1>Aujourd'hui</h1>
+          <p>Vendredi 18 décembre 2026</p>
+        </div>
+        <button id="simulateTickBtn" class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Simuler un tick
+        </button>
+      </div>
+
+      <section class="kpi-grid" aria-label="Indicateurs du jour">
+        <article class="kpi-card" id="kpiBalanceCard">
+          <span class="kpi-label">Solde actuel</span>
+          <span id="kpiBalance" class="kpi-value tabular">12 450,00 €</span>
+          <span class="kpi-sub">Compte MT5 réel</span>
+        </article>
+
+        <article class="kpi-card" id="kpiEquityCard">
+          <span class="kpi-label">Équité en direct</span>
+          <span id="kpiEquity" class="kpi-value tabular">12 634,50 €</span>
+          <span id="kpiFloatingSub" class="kpi-sub tabular text-pos">Latent : +184,50 €</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">P&amp;L du jour</span>
+          <span id="kpiTodayPnl" class="kpi-value tabular text-pos">+284,50 €</span>
+          <span id="kpiTodayPct" class="kpi-sub tabular text-pos">+2,34% aujourd'hui</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Risque configuré</span>
+          <span id="kpiRiskPct" class="kpi-value tabular">1,00%</span>
+          <span id="kpiRiskEuro" class="kpi-sub tabular">Max 124,50 € / trade</span>
+        </article>
+      </section>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Trades du jour</div>
+            <div class="card-subtitle">Positions ouvertes ou clôturées le 18 décembre 2026 — cliquez pour voir la raison de l'IA</div>
+          </div>
+          <span id="todayCountBadge" class="status-pill open tabular">4 trades</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Heure</th>
+                <th>Actif</th>
+                <th>Direction</th>
+                <th>Lot</th>
+                <th>Statut</th>
+                <th style="text-align:right;">P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="todayTradesBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <main id="tab-journal" class="view-section">
+      <div class="day-banner">
+        <div>
+          <h1>Journal</h1>
+          <p>Historique complet des trades exécutés par WINNER-T AI</p>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="filters-bar">
+            <div class="period-group" role="group" aria-label="Période">
+              <button class="period-btn active" data-period="TODAY">Aujourd'hui</button>
+              <button class="period-btn" data-period="7D">7 jours</button>
+              <button class="period-btn" data-period="30D">30 jours</button>
+              <button class="period-btn" data-period="ALL">Tout</button>
+            </div>
+
+            <input type="date" id="dateFilter" class="control-input" aria-label="Filtrer par date précise" />
+
+            <select id="assetFilter" class="control-input" aria-label="Filtrer par actif">
+              <option value="ALL">Tous les actifs</option>
+              <option value="XAU/USD">XAU/USD</option>
+              <option value="EUR/USD">EUR/USD</option>
+              <option value="GBP/USD">GBP/USD</option>
+              <option value="US30">US30</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="journal-summary">
+          <div class="summary-item">
+            <span class="summary-label">Nombre de trades</span>
+            <span id="sumCount" class="summary-value tabular">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Taux de réussite</span>
+            <span id="sumWinRate" class="summary-value tabular">0%</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">P&amp;L total</span>
+            <span id="sumPnl" class="summary-value tabular">0,00 €</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / Heure</th>
+                <th>Actif</th>
+                <th>Direction</th>
+                <th>Lot</th>
+                <th>Entrée / Sortie</th>
+                <th style="text-align:right;">P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <main id="tab-settings" class="view-section">
+      <div class="settings-wrap">
+        <article class="settings-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h1 style="font-size:1.3rem; font-weight:700;">Gestion du risque</h1>
+              <p class="card-subtitle" style="margin-top:4px;">Définissez le pourcentage maximal de votre solde risqué par trade.</p>
+            </div>
+            <span id="riskProfileBadge" class="profile-badge equilibre">Équilibré</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="risk-input-row">
+              <input id="riskSlider" type="range" min="0.25" max="5" step="0.25" value="1" aria-label="Pourcentage de risque" />
+              <div class="risk-number-wrap">
+                <input id="riskNumber" type="number" min="0.25" max="5" step="0.25" value="1" aria-label="Pourcentage de risque numérique" />
+                <span>%</span>
+              </div>
+            </div>
+
+            <div class="quick-risk-btns" role="group" aria-label="Sélection rapide du risque">
+              <button class="quick-btn" data-risk="0.5">0.5%</button>
+              <button class="quick-btn active" data-risk="1">1%</button>
+              <button class="quick-btn" data-risk="2">2%</button>
+              <button class="quick-btn" data-risk="3">3%</button>
+            </div>
+          </div>
+
+          <div id="riskCalcBox" class="risk-calc-box tabular">
+            Sur votre solde de <strong>12 450,00 €</strong>, vous risquez au maximum <span class="risk-euro-highlight">124,50 €</span> par trade.
+          </div>
+
+          <button id="saveRiskBtn" class="btn btn-primary" style="width:100%; padding:12px 18px; font-size:0.9rem;">
+            Enregistrer
+          </button>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="tradeDrawer" class="drawer" aria-hidden="true" aria-label="Détail du trade">
+    <div class="drawer-header">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 id="drAsset" style="font-size:1.1rem; font-weight:700;">XAU/USD</h3>
+          <span id="drDir" class="dir-pill buy">Achat</span>
+        </div>
+        <div id="drTime" class="text-muted tabular" style="font-size:0.76rem; margin-top:2px;">18/12/2026 • 09:15</div>
+      </div>
+      <button id="closeDrawerBtn" class="close-btn" aria-label="Fermer">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="detail-item" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="detail-label">P&amp;L</div>
+          <div id="drPnl" class="detail-value tabular text-pos" style="font-size:1.3rem;">+142,00 €</div>
+        </div>
+        <span id="drStatus" class="status-pill open">Ouvert</span>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Lot</div>
+          <div id="drLot" class="detail-value tabular">0.30</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Entrée</div>
+          <div id="drEntry" class="detail-value tabular">2642.50</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Sortie / Actuel</div>
+          <div id="drExit" class="detail-value tabular">2647.20</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Confiance IA</div>
+          <div id="drConf" class="detail-value tabular" style="color:var(--accent-soft);">88%</div>
+        </div>
+      </div>
+
+      <div class="ai-reason-box">
+        <h4>Raison de l'IA</h4>
+        <p id="drReason">—</p>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText">Paramètres enregistrés</span>
+  </div>
+
+  <script>
+    const TODAY = "2026-12-18";
+    const STORAGE_KEY = "winner_t_ai_risk_pct";
+
+    const trades = [
+      { id: "WT-504", date: "2026-12-18", time: "14:22", asset: "XAU/USD", dir: "BUY", lot: 0.30, entry: 2642.50, exit: 2647.10, pnl: 138.00, status: "OPEN", conf: 89, decimals: 2,
+        reason: "Cassure de structure haussière (BOS) sur M15 après prise de liquidité sous le creux asiatique. Volume acheteur confirmé." },
+      { id: "WT-503", date: "2026-12-18", time: "11:05", asset: "EUR/USD", dir: "SELL", lot: 0.50, entry: 1.05210, exit: 1.05117, pnl: 46.50, status: "OPEN", conf: 82, decimals: 5,
+        reason: "Rejet propre sur une zone d'offre H1 avec divergence baissière du RSI. Position sécurisée au Break-Even." },
+      { id: "WT-502", date: "2026-12-18", time: "09:18", asset: "US30", dir: "BUY", lot: 0.25, entry: 43780, exit: 43850, pnl: 175.00, status: "CLOSED", conf: 86, decimals: 0,
+        reason: "Impulsion haussière à l'ouverture européenne avec alignement des moyennes mobiles EMA21/EMA50. Take Profit atteint." },
+      { id: "WT-501", date: "2026-12-18", time: "07:45", asset: "GBP/USD", dir: "SELL", lot: 0.40, entry: 1.26620, exit: 1.26808, pnl: -75.00, status: "CLOSED", conf: 68, decimals: 5,
+        reason: "Stop Loss déclenché proprement suite à un retournement rapide avant la session de Londres. Risque strictement maîtrisé." },
+      { id: "WT-499", date: "2026-12-17", time: "16:30", asset: "XAU/USD", dir: "BUY", lot: 0.40, entry: 2628.40, exit: 2635.90, pnl: 300.00, status: "CLOSED", conf: 91, decimals: 2,
+        reason: "Rebond technique sur support majeur H4 accompagné d'un flux acheteur fort post-annonce US." },
+      { id: "WT-498", date: "2026-12-17", time: "10:12", asset: "EUR/USD", dir: "BUY", lot: 0.60, entry: 1.05020, exit: 1.04850, pnl: -102.00, status: "CLOSED", conf: 71, decimals: 5,
+        reason: "Faux signal de cassure à la hausse en session matinale. Clôture automatique au Stop Loss." },
+      { id: "WT-492", date: "2026-12-14", time: "15:40", asset: "US30", dir: "SELL", lot: 0.20, entry: 44010, exit: 43905, pnl: 210.00, status: "CLOSED", conf: 84, decimals: 0,
+        reason: "Prise de bénéfices sur résistance hebdomadaire avec bougie d'englobement baissière." },
+      { id: "WT-480", date: "2026-12-05", time: "13:05", asset: "GBP/USD", dir: "BUY", lot: 0.50, entry: 1.26100, exit: 1.26480, pnl: 190.00, status: "CLOSED", conf: 87, decimals: 5,
+        reason: "Continuation de tendance haussière validée sur H1 et M15." },
+      { id: "WT-455", date: "2026-11-10", time: "11:20", asset: "XAU/USD", dir: "SELL", lot: 0.35, entry: 2684.00, exit: 2672.00, pnl: 420.00, status: "CLOSED", conf: 90, decimals: 2,
+        reason: "Correction attendue après surachat marqué (RSI > 78) sur l'unité 4H." }
+    ];
+
+    const savedRisk = parseFloat(localStorage.getItem(STORAGE_KEY));
+    const state = {
+      balance: 12450.00,
+      riskPct: (!isNaN(savedRisk) && savedRisk >= 0.25 && savedRisk <= 5) ? savedRisk : 1.0,
+      draftRiskPct: (!isNaN(savedRisk) && savedRisk >= 0.25 && savedRisk <= 5) ? savedRisk : 1.0,
+      periodFilter: "TODAY",
+      dateFilter: "",
+      assetFilter: "ALL",
+      selectedTradeId: null
+    };
+
+    function formatEuro(val, withSign = false) {
+      const sign = withSign ? (val > 0 ? "+" : val < 0 ? "-" : "") : (val < 0 ? "-" : "");
+      return sign + Math.abs(val).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function formatPct(val, withSign = false) {
+      const sign = withSign ? (val > 0 ? "+" : val < 0 ? "-" : "") : "";
+      return sign + Math.abs(val).toFixed(2).replace(".", ",") + "%";
+    }
+
+    function formatDateFr(iso) {
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function renderOverview(flashDir = null) {
+      const todayTrades = trades.filter(t => t.date === TODAY);
+      const floatingPnl = todayTrades.filter(t => t.status === "OPEN").reduce((s, t) => s + t.pnl, 0);
+      const todayTotalPnl = todayTrades.reduce((s, t) => s + t.pnl, 0);
+      const equity = state.balance + floatingPnl;
+      const todayPct = (todayTotalPnl / state.balance) * 100;
+      const riskEuro = state.balance * (state.riskPct / 100);
+
+      document.getElementById("headerBalanceValue").textContent = formatEuro(state.balance, false);
+      document.getElementById("kpiBalance").textContent = formatEuro(state.balance, false);
+      document.getElementById("kpiEquity").textContent = formatEuro(equity, false);
+
+      const flSub = document.getElementById("kpiFloatingSub");
+      flSub.textContent = "Latent : " + formatEuro(floatingPnl, true);
+      flSub.className = "kpi-sub tabular " + (floatingPnl >= 0 ? "text-pos" : "text-neg");
+
+      const pnlEl = document.getElementById("kpiTodayPnl");
+      pnlEl.textContent = formatEuro(todayTotalPnl, true);
+      pnlEl.className = "kpi-value tabular " + (todayTotalPnl >= 0 ? "text-pos" : "text-neg");
+
+      const pctEl = document.getElementById("kpiTodayPct");
+      pctEl.textContent = formatPct(todayPct, true) + " aujourd'hui";
+      pctEl.className = "kpi-sub tabular " + (todayPct >= 0 ? "text-pos" : "text-neg");
+
+      document.getElementById("kpiRiskPct").textContent = formatPct(state.riskPct, false);
+      document.getElementById("kpiRiskEuro").textContent = `Max ${formatEuro(riskEuro, false)} / trade`;
+
+      if (flashDir) {
+        const cls = flashDir === "up" ? "flash-up" : "flash-down";
+        ["headerBalanceBadge", "kpiBalanceCard", "kpiEquityCard"].forEach(id => {
+          const el = document.getElementById(id);
+          el.classList.remove("flash-up", "flash-down");
+          void el.offsetWidth;
+          el.classList.add(cls);
+        });
+      }
+
+      document.getElementById("todayCountBadge").textContent = `${todayTrades.length} trade${todayTrades.length > 1 ? "s" : ""}`;
+      const tbody = document.getElementById("todayTradesBody");
+      tbody.innerHTML = todayTrades.map(t => `
+        <tr class="clickable" data-id="${t.id}">
+          <td class="tabular text-muted">${t.time}</td>
+          <td style="font-weight:700;">${t.asset}</td>
+          <td><span class="dir-pill ${t.dir.toLowerCase()}">${t.dir === "BUY" ? "Achat" : "Vente"}</span></td>
+          <td class="tabular text-muted">${t.lot.toFixed(2)}</td>
+          <td><span class="status-pill ${t.status === "OPEN" ? "open" : "closed"}">${t.status === "OPEN" ? "Ouvert" : "Clôturé"}</span></td>
+          <td class="tabular ${t.pnl >= 0 ? "text-pos" : "text-neg"}" style="text-align:right; font-weight:700;">
+            ${formatEuro(t.pnl, true)}
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("tr[data-id]").forEach(row => {
+        row.addEventListener("click", () => openDrawer(row.dataset.id));
+      });
+    }
+
+    function renderJournal() {
+      const todayMs = new Date(TODAY + "T00:00:00").getTime();
+
+      const filtered = trades.filter(t => {
+        if (state.assetFilter !== "ALL" && t.asset !== state.assetFilter) return false;
+        if (state.dateFilter) return t.date === state.dateFilter;
+
+        const tradeMs = new Date(t.date + "T00:00:00").getTime();
+        const diffDays = (todayMs - tradeMs) / (1000 * 60 * 60 * 24);
+
+        if (state.periodFilter === "TODAY") return t.date === TODAY;
+        if (state.periodFilter === "7D") return diffDays >= 0 && diffDays <= 7;
+        if (state.periodFilter === "30D") return diffDays >= 0 && diffDays <= 30;
+        return true;
+      });
+
+      const count = filtered.length;
+      const wins = filtered.filter(t => t.pnl > 0).length;
+      const winRate = count > 0 ? (wins / count) * 100 : 0;
+      const totalPnl = filtered.reduce((s, t) => s + t.pnl, 0);
+
+      document.getElementById("sumCount").textContent = count;
+      document.getElementById("sumWinRate").textContent = Math.round(winRate) + "%";
+      const sumPnlEl = document.getElementById("sumPnl");
+      sumPnlEl.textContent = formatEuro(totalPnl, true);
+      sumPnlEl.className = "summary-value tabular " + (totalPnl >= 0 ? "text-pos" : "text-neg");
+
+      const tbody = document.getElementById("journalBody");
+      if (count === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">Aucun trade trouvé pour ces filtres.</td></tr>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(t => {
+        if (!groups[t.date]) groups[t.date] = [];
+        groups[t.date].push(t);
+      });
+
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      let html = "";
+
+      sortedDates.forEach(date => {
+        const label = date === TODAY ? `Aujourd'hui — ${formatDateFr(date)}` : formatDateFr(date);
+        html += `<tr class="date-group-row"><td colspan="6">${label}</td></tr>`;
+        groups[date].forEach(t => {
+          html += `
+            <tr class="clickable" data-id="${t.id}">
+              <td class="tabular text-muted">${formatDateFr(t.date)} • ${t.time}</td>
+              <td style="font-weight:700;">${t.asset}</td>
+              <td><span class="dir-pill ${t.dir.toLowerCase()}">${t.dir === "BUY" ? "Achat" : "Vente"}</span></td>
+              <td class="tabular text-muted">${t.lot.toFixed(2)}</td>
+              <td class="tabular">${t.entry.toFixed(t.decimals)} &rarr; ${t.exit.toFixed(t.decimals)}</td>
+              <td class="tabular ${t.pnl >= 0 ? "text-pos" : "text-neg"}" style="text-align:right; font-weight:700;">
+                ${formatEuro(t.pnl, true)}
+              </td>
+            </tr>
+          `;
+        });
+      });
+
+      tbody.innerHTML = html;
+      tbody.querySelectorAll("tr[data-id]").forEach(row => {
+        row.addEventListener("click", () => openDrawer(row.dataset.id));
+      });
+    }
+
+    function renderRiskSettings() {
+      const val = state.draftRiskPct;
+      document.getElementById("riskSlider").value = val;
+      document.getElementById("riskNumber").value = val;
+
+      document.querySelectorAll(".quick-btn").forEach(btn => {
+        btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.risk) - val) < 0.001);
+      });
+
+      const badge = document.getElementById("riskProfileBadge");
+      if (val <= 0.75) {
+        badge.textContent = "Conservateur";
+        badge.className = "profile-badge conservateur";
+      } else if (val <= 2.0) {
+        badge.textContent = "Équilibré";
+        badge.className = "profile-badge equilibre";
+      } else {
+        badge.textContent = "Agressif";
+        badge.className = "profile-badge agressif";
+      }
+
+      const maxRiskEuro = state.balance * (val / 100);
+      document.getElementById("riskCalcBox").innerHTML = `
+        Sur votre solde de <strong>${formatEuro(state.balance, false)}</strong>, vous risquez au maximum <span class="risk-euro-highlight">${formatEuro(maxRiskEuro, false)}</span> par trade.
+      `;
+    }
+
+    function openDrawer(id) {
+      const t = trades.find(x => x.id === id);
+      if (!t) return;
+      state.selectedTradeId = id;
+
+      document.getElementById("drAsset").textContent = t.asset;
+      const dirEl = document.getElementById("drDir");
+      dirEl.textContent = t.dir === "BUY" ? "Achat" : "Vente";
+      dirEl.className = "dir-pill " + t.dir.toLowerCase();
+
+      document.getElementById("drTime").textContent = `${formatDateFr(t.date)} • ${t.time}`;
+
+      const pnlEl = document.getElementById("drPnl");
+      pnlEl.textContent = formatEuro(t.pnl, true);
+      pnlEl.className = "detail-value tabular " + (t.pnl >= 0 ? "text-pos" : "text-neg");
+
+      const statusEl = document.getElementById("drStatus");
+      statusEl.textContent = t.status === "OPEN" ? "Ouvert" : "Clôturé";
+      statusEl.className = "status-pill " + (t.status === "OPEN" ? "open" : "closed");
+
+      document.getElementById("drLot").textContent = t.lot.toFixed(2);
+      document.getElementById("drEntry").textContent = t.entry.toFixed(t.decimals);
+      document.getElementById("drExit").textContent = t.exit.toFixed(t.decimals);
+      document.getElementById("drConf").textContent = t.conf + "%";
+      document.getElementById("drReason").textContent = t.reason;
+
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("tradeDrawer").classList.add("open");
+      document.getElementById("tradeDrawer").setAttribute("aria-hidden", "false");
+    }
+
+    function closeDrawer() {
+      state.selectedTradeId = null;
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("tradeDrawer").classList.remove("open");
+      document.getElementById("tradeDrawer").setAttribute("aria-hidden", "true");
+    }
+
+    function simulateTick() {
+      let deltaTotal = 0;
+      trades.forEach(t => {
+        if (t.date === TODAY && t.status === "OPEN") {
+          const delta = (Math.random() - 0.45) * 36;
+          t.pnl += delta;
+          deltaTotal += delta;
+          const step = t.decimals === 5 ? (Math.random() - 0.48) * 0.00018 :
+                       t.decimals === 2 ? (Math.random() - 0.48) * 0.7 :
+                                          (Math.random() - 0.48) * 10;
+          t.exit = Math.max(0, t.exit + step);
+        }
+      });
+
+      state.balance = Math.max(1000, state.balance + deltaTotal * 0.2);
+      const dir = deltaTotal >= 0 ? "up" : "down";
+
+      renderOverview(dir);
+      renderJournal();
+      renderRiskSettings();
+
+      if (state.selectedTradeId) {
+        const active = trades.find(x => x.id === state.selectedTradeId);
+        if (active && active.status === "OPEN") {
+          const pnlEl = document.getElementById("drPnl");
+          pnlEl.textContent = formatEuro(active.pnl, true);
+          pnlEl.className = "detail-value tabular " + (active.pnl >= 0 ? "text-pos" : "text-neg");
+          document.getElementById("drExit").textContent = active.exit.toFixed(active.decimals);
+        }
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".nav-tab").forEach(t => {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+
+          const target = tab.dataset.tab;
+          document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+          document.getElementById("tab-" + target).classList.add("active");
+        });
+      });
+
+      document.getElementById("simulateTickBtn").addEventListener("click", simulateTick);
+
+      document.querySelectorAll(".period-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".period-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.periodFilter = btn.dataset.period;
+          state.dateFilter = "";
+          document.getElementById("dateFilter").value = "";
+          renderJournal();
+        });
+      });
+
+      document.getElementById("dateFilter").addEventListener("change", e => {
+        state.dateFilter = e.target.value;
+        if (state.dateFilter) {
+          document.querySelectorAll(".period-btn").forEach(b => b.classList.remove("active"));
+        }
+        renderJournal();
+      });
+
+      document.getElementById("assetFilter").addEventListener("change", e => {
+        state.assetFilter = e.target.value;
+        renderJournal();
+      });
+
+      document.getElementById("riskSlider").addEventListener("input", e => {
+        state.draftRiskPct = parseFloat(e.target.value);
+        renderRiskSettings();
+      });
+
+      document.getElementById("riskNumber").addEventListener("input", e => {
+        let v = parseFloat(e.target.value);
+        if (isNaN(v)) return;
+        v = Math.min(5, Math.max(0.25, v));
+        state.draftRiskPct = v;
+        renderRiskSettings();
+      });
+
+      document.querySelectorAll(".quick-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.draftRiskPct = parseFloat(btn.dataset.risk);
+          renderRiskSettings();
+        });
+      });
+
+      document.getElementById("saveRiskBtn").addEventListener("click", () => {
+        state.riskPct = state.draftRiskPct;
+        localStorage.setItem(STORAGE_KEY, String(state.riskPct));
+        renderOverview();
+        showToast(`Risque enregistré : ${formatPct(state.riskPct)} par trade`);
+      });
+
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeDrawer();
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderOverview();
+      renderJournal();
+      renderRiskSettings();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>

@@ -40,7 +40,7 @@ def _synthetic(n: int = 200) -> CandleSeries:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m winner_trading llm-check", description=__doc__.split("\n")[0])
-    p.add_argument("--model", default="qwen3:14b")
+    p.add_argument("--model", default="qwen3:8b")
     p.add_argument("--url", default="http://localhost:11434")
     p.add_argument("--timeout", type=float, default=600.0)
     p.add_argument("--samples", type=int, default=8)

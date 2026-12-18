@@ -21,12 +21,16 @@ Tencent Hy4. Ce sont des modèles de centre de données (plusieurs cartes graphi
 
 | Machine | Ce qui tient en pratique | Remarque |
 |---|---|---|
-| Serveur Oracle gratuit (processeur ARM, environ 24 Go de mémoire, sans carte graphique) | modèles de 8 à 14 milliards de paramètres, par exemple `qwen3:8b` ou `qwen3:14b` | lent : de quelques secondes à plusieurs minutes par avis. Acceptable en bougies d'une heure, long pour un backtest |
+| Serveur Oracle gratuit (processeur ARM, environ 2 cœurs et 12 Go de mémoire, sans carte graphique ; source : [page officielle Oracle](https://www.oracle.com/cloud/free/)) | `qwen3:8b` en premier. `qwen3:14b` tient à peine et sera très lent | lent : plusieurs secondes à plusieurs minutes par avis (à mesurer). Acceptable en bougies d'une heure, long pour un backtest |
 | Une carte graphique de 24 Go | modèles de 27 à 32 milliards, par exemple `qwen3:32b` | bien plus rapide et plus fiable |
 | Plusieurs cartes graphiques | les plus gros modèles ouverts | location chère : hors du budget zéro |
 
 Les noms exacts se vérifient dans la bibliothèque d'Ollama (<https://ollama.com/library>), qui change
 souvent. **Ne pas choisir un modèle sur un classement : le mesurer** avec `llm-check`.
+
+> Correction : une première version de ce guide annonçait 24 Go. L'offre gratuite lue sur la page d'Oracle donne
+> environ 12 Go pour la machine ARM (1 500 heures de processeur et 9 000 Go-heures par mois). Les 300 $ de crédit
+> d'essai (30 jours) permettent peut-être de tester plus gros ; non vérifié.
 
 ## Installer sur le serveur Linux (non testé sur ton serveur : à adapter)
 
@@ -34,7 +38,7 @@ Suivre la page d'installation officielle d'Ollama pour Linux (<https://ollama.co
 installe Ollama comme un service. Puis, sur le serveur :
 
 ```bash
-ollama pull qwen3:14b                  # télécharge le modèle (plusieurs Go)
+ollama pull qwen3:8b                  # télécharge le modèle (plusieurs Go)
 curl http://localhost:11434/api/tags   # le serveur répond
 ```
 
@@ -46,7 +50,7 @@ curl http://localhost:11434/api/tags   # le serveur répond
 
 ```bash
 # 1. Le modèle respecte-t-il le format, à quelle vitesse, avec quel biais ?
-python -m winner_trading llm-check --model qwen3:14b --csv xauusd_h1.csv --no-think
+python -m winner_trading llm-check --model qwen3:8b --csv xauusd_h1.csv --no-think
 # 2. Combien d'appels et combien de temps pour une comparaison complète ?
 python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --dry-run --seconds-per-call 60
 # 3. La comparaison (gratuite, les avis sont enregistrés pour ne jamais être recalculés)

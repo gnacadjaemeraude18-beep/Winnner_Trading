@@ -108,7 +108,7 @@ Le modèle tourne sur notre serveur avec [Ollama](https://ollama.com). Guide d'i
 
 ```bash
 # Le modèle respecte-t-il le format et tient-il le rythme ? (avant tout backtest)
-python -m winner_trading llm-check --model qwen3:14b --csv xauusd_h1.csv
+python -m winner_trading llm-check --model qwen3:8b --csv xauusd_h1.csv
 # Comparer bot, IA et hybride (gratuit, mais lent sans carte graphique : voir --dry-run pour la durée)
-python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --model qwen3:14b --record avis.json --out resultat.json
+python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --model qwen3:8b --record avis.json --out resultat.json
 ```

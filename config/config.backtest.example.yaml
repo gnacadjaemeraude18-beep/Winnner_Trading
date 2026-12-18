@@ -28,7 +28,7 @@ risk:
 # Couche IA : l'analyste donne un avis, il n'exécute jamais rien. Aucune clé nécessaire.
 llm:
   provider: ollama        # modèle open source sur notre serveur : aucun coût par appel
-  model: qwen3:14b        # à choisir avec : python -m winner_trading llm-check --model <nom>
+  model: qwen3:8b        # à choisir avec : python -m winner_trading llm-check --model <nom>
   url: http://localhost:11434
   timeout: 600           # secondes : sans carte graphique, un appel peut durer plusieurs minutes
   daily_budget: 200      # appels par jour

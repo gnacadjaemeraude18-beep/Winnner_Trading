@@ -164,7 +164,7 @@ def _run(args, provider_factory, out) -> int:
     strategy = parse_strategy(args.strategy)
     kwargs = backtest_kwargs(load_settings(args.config))
     cfg = load_settings(args.config)
-    default_model = "qwen3:14b" if args.provider == "ollama" else "claude-opus-5-5"
+    default_model = "qwen3:8b" if args.provider == "ollama" else "claude-opus-5-5"
     model = args.model or cfg.get("llm", {}).get("model", default_model)
 
     if args.final_test:

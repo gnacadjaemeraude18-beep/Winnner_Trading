@@ -145,7 +145,7 @@ class OllamaProvider:
 
     def __init__(
         self,
-        model: str = "qwen3:14b",
+        model: str = "qwen3:8b",
         *,
         base_url: str = "http://localhost:11434",
         timeout: float = 600.0,

@@ -380,6 +380,19 @@ CA : délai configurable ; reprise uniquement après confirmation de la réconci
 
 ---
 
+### Dashboard : maquette de référence
+
+Le propriétaire a fourni une maquette : [docs/maquettes/dashboard.html](maquettes/dashboard.html) (prototype statique, données fictives, à ouvrir dans un navigateur). Elle sert de référence pour US-13.8 à US-13.10 : thème sombre, trois onglets (Vue d'ensemble, Journal, Paramètres), solde en en-tête, quatre indicateurs du jour, trades du jour, journal filtrable par période, date et actif, réglage du risque, tiroir « raison de l'IA ». Écarts à traiter avant de la construire :
+
+- **Mode visible** : la maquette affiche « Live » et « Compte MT5 réel » en dur. Le vrai écran doit afficher le mode (paper par défaut, réel seulement avec confirmation explicite, US-0.3).
+- **Surveillance IA** : afficher pour chaque position l'heure du dernier examen et l'état du chien de garde (critère de US-13.8, absent de la maquette).
+- **Arrêt** : ajouter « Stop IA » (plus de nouvelle position, stops conservés) et le bouton distinct de fermeture d'urgence (US-13.9, US-6.5).
+- **Tiroir de détail** : ajouter le stop-loss, la décision du bot, l'avis de l'IA, la décision finale et la raison de sortie (table de cohabitation, US-5.x).
+- **Risque** : la maquette borne le réglage à 5 % et le garde dans le navigateur. Le vrai plafond est codé côté plateforme, non modifiable depuis l'écran, journalisé, appliqué aux prochains trades (US-13.10). Valeur du plafond à décider ; « Agressif » commence à 2 % dans la maquette.
+- **Actifs** : la maquette montre XAU/USD, EUR/USD, GBP/USD et US30 ; le projet vise XAUUSD d'abord. Décider si le multi-actifs entre dans le périmètre.
+- **Lecture seule** : retirer le bouton « Simuler un tick » (prototype seulement). Aucune action d'ordre sur cet écran.
+- **Sécurité** : authentification forte (2FA) et accès par réseau privé ou jeton, jamais exposé tel quel sur Internet (US-13.8, US-15.x).
+
 ## Epic 14 : Sorties de trade
 
 Un trade n'a pas besoin d'atteindre son stop-loss ou son take-profit pour se fermer : il peut aussi se fermer sur une règle du bot ou sur un avis de l'IA. Le **stop-loss reste obligatoire** ; seul le take-profit est optionnel. L'IA recommande, le bot exécute, le moteur de risque garde le veto.
