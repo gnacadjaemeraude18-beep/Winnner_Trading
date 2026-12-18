@@ -18,6 +18,12 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         return run_check(argv[1:])
+    if argv and argv[0] == "live":
+        from .live.cli_live import run as run_live
+
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        return run_live(argv[1:])
     if argv and argv[0] == "train":
         from .ml.cli_train import run as run_train
 
