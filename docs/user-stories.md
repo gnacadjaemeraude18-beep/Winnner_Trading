@@ -365,7 +365,7 @@ CA : « Stop » = plus aucune nouvelle position, les stops existants restent act
 
 **US-13.10 · Réglage du % de risque avec plafond serveur** (M · P2)
 En tant que propriétaire, je veux régler le % de capital risqué par trade afin d'adapter ma prudence.
-CA : valeur bornée par un maximum codé côté plateforme, non modifiable depuis le dashboard ; changement journalisé et appliqué aux **prochains** trades ; valeur invalide refusée.
+CA : **l'utilisateur choisit librement son risque** (curseur et saisie) entre un minimum et un maximum ; ce maximum est codé côté plateforme, non modifiable depuis le dashboard ; changement journalisé et appliqué aux **prochains** trades ; valeur invalide refusée.
 
 **US-13.11 · Alertes et notifications** (S · P2)
 En tant que propriétaire, je veux voir et recevoir les alertes (Bridge muet, limite atteinte, rejet d'ordre) afin de réagir vite.
@@ -388,7 +388,7 @@ Le propriétaire a fourni une maquette : [docs/maquettes/dashboard.html](maquett
 - **Surveillance IA** : afficher pour chaque position l'heure du dernier examen et l'état du chien de garde (critère de US-13.8, absent de la maquette).
 - **Arrêt** : ajouter « Stop IA » (plus de nouvelle position, stops conservés) et le bouton distinct de fermeture d'urgence (US-13.9, US-6.5).
 - **Tiroir de détail** : ajouter le stop-loss, la décision du bot, l'avis de l'IA, la décision finale et la raison de sortie (table de cohabitation, US-5.x).
-- **Risque** : la maquette borne le réglage à 5 % et le garde dans le navigateur. Le vrai plafond est codé côté plateforme, non modifiable depuis l'écran, journalisé, appliqué aux prochains trades (US-13.10). Valeur du plafond à décider ; « Agressif » commence à 2 % dans la maquette.
+- **Risque** : la maquette borne le réglage à 5 % et le garde dans le navigateur. Le vrai plafond est codé côté plateforme, non modifiable depuis l'écran, journalisé, appliqué aux prochains trades (US-13.10). L'utilisateur choisit son risque dans cette limite ; valeur du plafond à décider ; « Agressif » commence à 2 % dans la maquette.
 - **Actifs** : la maquette montre XAU/USD, EUR/USD, GBP/USD et US30 ; le projet vise XAUUSD d'abord. **Décision : 3 actifs maximum** (XAUUSD en premier ; les deux autres restent à choisir). La maquette doit donc afficher au plus 3 actifs, et la configuration refuse d'en activer davantage.
 - **Lecture seule** : retirer le bouton « Simuler un tick » (prototype seulement). Aucune action d'ordre sur cet écran.
 - **Sécurité** : authentification forte (2FA) et accès par réseau privé ou jeton, jamais exposé tel quel sur Internet (US-13.8, US-15.x).
