@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -10,7 +10,7 @@ from winner_trading.live.sim import SimBroker
 
 
 def candles(n, start=1800.0, step=0.5, noise=1.0):
-    t0 = datetime(2024, 1, 1, tzinfo=UTC)
+    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
     out, px = [], start
     for i in range(n):
         px += step + (noise if i % 2 else -noise)

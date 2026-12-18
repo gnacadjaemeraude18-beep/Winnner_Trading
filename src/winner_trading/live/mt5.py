@@ -10,7 +10,7 @@ ATTENTION : cet adaptateur n'a pas pu être exécuté contre un vrai terminal MT
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from ..data import Candle
 from .protocol import Account, OrderRequest, OrderResult, Position
@@ -46,7 +46,7 @@ class Mt5Broker:
         if rates is None or len(rates) == 0:
             return []
         return [
-            Candle(datetime.fromtimestamp(int(r["time"]), UTC), float(r["open"]), float(r["high"]),
+            Candle(datetime.fromtimestamp(int(r["time"]), timezone.utc), float(r["open"]), float(r["high"]),
                    float(r["low"]), float(r["close"]), float(r["tick_volume"]), 3600)
             for r in rates
         ]  # fmt: skip
@@ -55,7 +55,7 @@ class Mt5Broker:
         raw = self.mt5.positions_get(symbol=symbol) or []
         return [
             Position(p.ticket, p.symbol, "buy" if p.type == self.mt5.POSITION_TYPE_BUY else "sell", p.volume,
-                     p.price_open, p.sl or None, datetime.fromtimestamp(p.time, UTC), p.comment)
+                     p.price_open, p.sl or None, datetime.fromtimestamp(p.time, timezone.utc), p.comment)
             for p in raw if p.magic == self.magic
         ]  # fmt: skip
 
