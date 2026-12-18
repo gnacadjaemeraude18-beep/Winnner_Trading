@@ -389,7 +389,7 @@ Le propriétaire a fourni une maquette : [docs/maquettes/dashboard.html](maquett
 - **Arrêt** : ajouter « Stop IA » (plus de nouvelle position, stops conservés) et le bouton distinct de fermeture d'urgence (US-13.9, US-6.5).
 - **Tiroir de détail** : ajouter le stop-loss, la décision du bot, l'avis de l'IA, la décision finale et la raison de sortie (table de cohabitation, US-5.x).
 - **Risque** : la maquette borne le réglage à 5 % et le garde dans le navigateur. Le vrai plafond est codé côté plateforme, non modifiable depuis l'écran, journalisé, appliqué aux prochains trades (US-13.10). Valeur du plafond à décider ; « Agressif » commence à 2 % dans la maquette.
-- **Actifs** : la maquette montre XAU/USD, EUR/USD, GBP/USD et US30 ; le projet vise XAUUSD d'abord. Décider si le multi-actifs entre dans le périmètre.
+- **Actifs** : la maquette montre XAU/USD, EUR/USD, GBP/USD et US30 ; le projet vise XAUUSD d'abord. **Décision : 3 actifs maximum** (XAUUSD en premier ; les deux autres restent à choisir). La maquette doit donc afficher au plus 3 actifs, et la configuration refuse d'en activer davantage.
 - **Lecture seule** : retirer le bouton « Simuler un tick » (prototype seulement). Aucune action d'ordre sur cet écran.
 - **Sécurité** : authentification forte (2FA) et accès par réseau privé ou jeton, jamais exposé tel quel sur Internet (US-13.8, US-15.x).
 
