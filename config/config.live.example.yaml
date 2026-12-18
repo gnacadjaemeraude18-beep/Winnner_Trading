@@ -28,31 +28,6 @@ risk:
 # Confirmation explicite requise pour le mode live (recopier exactement la valeur) :
 live_confirmation: ""   # JE_COMPRENDS_LE_RISQUE_REEL
 
-# Couche IA : l'analyste donne un avis, il n'exécute jamais rien. Aucune clé nécessaire.
-llm:
-  provider: ollama        # modèle open source sur notre serveur : aucun coût par appel
-  model: qwen3:8b        # à choisir avec : python -m winner_trading llm-check --model <nom>
-  url: http://localhost:11434
-  timeout: 600           # secondes : sans carte graphique, un appel peut durer plusieurs minutes
-  daily_budget: 200      # appels par jour
-  reserved_for_positions: 50  # part réservée à la surveillance des positions ouvertes
-# Règles de cohabitation bot + IA : réglées ici, côté serveur, jamais depuis le tableau de bord.
-decision:
-  confidence_threshold: 0.6  # confiance minimale de l'IA pour confirmer le bot
-  reduced_size: 0.5          # fraction de la taille normale en cas de doute
-
-# Sorties de trade : le stop-loss est obligatoire et ne peut que se resserrer ; seul le take-profit est optionnel.
-exits:
-  take_profit: r_multiple     # none | fixed | r_multiple
-  take_profit_value: 2.0      # multiple du risque (ou prix si fixed)
-  partial_at_r: 1.0           # sortie partielle à 1 fois le risque, puis stop au point mort
-  partial_fraction: 0.5
-  ai_exit_threshold: 0.8      # l'IA ne peut fermer qu'au-dessus de ce seuil (supérieur au seuil d'entrée)
-  ai_confirmations: 2         # examens consécutifs nécessaires
-  min_bars_between_flips: 3   # anti-bascule
-  max_ai_exits_per_trade: 2
-# Surveillance : une position n'est jamais sans examen de l'IA.
-supervision:
-  max_gap_minutes: 120        # au-delà : alerte, aucune entrée, stop resserré, réduction partielle
-  final_limit_minutes: 300    # au-delà : politique de repli
-  fallback: close            # close | reduce
+# IA : modèle maison entraîné sur nos données (python -m winner_trading train). Aucune clé, aucun service externe.
+ia:
+  modele: maison

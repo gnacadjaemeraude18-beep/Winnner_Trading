@@ -6,7 +6,7 @@
 - [x] Broker simulé et moteur de backtest
 - [x] Données datées sans fuite du futur, contrôle de qualité, chargeur CSV
 - [x] Indicateurs, trois stratégies à règles, moteur de risque (stop, pertes, exposition)
-- [ ] Chargement de données historiques réelles via MT5 (nécessite un compte démo)
+- [x] Données historiques réelles XAUUSD H1 (export MT5, 2020-2026)
 - [x] Moteur XAUUSD : lots, spread, commission (achat seulement)
 - [ ] Ventes à découvert (short)
 - [x] Frais, glissement (slippage) et stop-loss dans le backtest
@@ -17,8 +17,10 @@
 - [ ] Paper trading en continu avec journal des ordres
 - [ ] Exécution réelle via le Bridge MT5 : droits limités, limites de perte journalière
 - [ ] Passage au réel avec petit capital et coupe-circuit (kill switch)
-- [x] Couche LLM : fournisseur interchangeable, contexte daté, avis structuré, prompts versionnés, budget, rejeu
-- [x] IA open source sur notre serveur (Ollama), commandes llm-check et compare
+- [x] Contrat d'avis : contexte daté, avis structuré, budget, rejeu (aucune IA externe n'est utilisée)
+- [x] Modèle maison (LightGBM) : walk-forward, direction mesurée sans avantage, prévision d'amplitude
+- [x] Moteur en direct : règle de tendance, stop-loss obligatoire, risque choisi, journal, replay, adaptateur MT5 démo
+- [ ] Test sur compte démo MT5 : validation de l'adaptateur et 4 semaines minimum
 - [ ] Agent IA évalué hors échantillon sur de vraies données
 - [x] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, durée maximale
 - [x] Surveillance IA des positions ouvertes et chien de garde (testé par panne simulée)

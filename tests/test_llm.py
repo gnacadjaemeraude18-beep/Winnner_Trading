@@ -8,7 +8,6 @@ from winner_trading.llm import (
     ADVICE_SCHEMA,
     PROMPT_VERSION,
     Analyst,
-    AnthropicProvider,
     FakeProvider,
     LLMError,
     NewsItem,
@@ -152,53 +151,3 @@ def test_malicious_news_cannot_make_the_model_output_an_order():
 def test_system_prompt_declares_external_text_untrusted_and_no_tools():
     assert "NON FIABLE" in SYSTEM_PROMPT and "aucun outil" in SYSTEM_PROMPT
     assert "jamais d'élargir un stop" in SYSTEM_PROMPT
-
-
-# --- US-4.1 fournisseur Anthropic (client simulé, aucun réseau) -----------------
-class _Block:
-    def __init__(self, text):
-        self.type, self.text = "text", text
-
-
-class _Resp:
-    def __init__(self, text="{}", stop="end_turn"):
-        self.content = [_Block(text)]
-        self.stop_reason = stop
-        self.usage = type("U", (), {"input_tokens": 10, "output_tokens": 5})()
-
-
-class _Client:
-    def __init__(self, resp=None, exc=None):
-        self.kwargs, self._resp, self._exc = None, resp, exc
-        self.messages = self
-
-    def create(self, **kw):
-        self.kwargs = kw
-        if self._exc:
-            raise self._exc
-        return self._resp
-
-
-def test_anthropic_provider_request_shape():
-    c = _Client(_Resp(good()))
-    p = AnthropicProvider(client=c)
-    r = p.complete("sys", "ctx", ADVICE_SCHEMA)
-    k = c.kwargs
-    assert k["model"] == "claude-opus-5-5" and k["output_config"]["format"]["schema"] is ADVICE_SCHEMA
-    assert k["output_config"]["effort"] == "low"
-    assert "temperature" not in k and "thinking" not in k and "tools" not in k  # aucun outil
-    assert r.input_tokens == 10 and r.output_tokens == 5
-
-
-@pytest.mark.parametrize("resp,exc", [(_Resp(stop="refusal"), None), (_Resp(stop="max_tokens"), None),
-                                      (None, RuntimeError("boom"))])
-def test_anthropic_provider_failures_become_llm_error(resp, exc):
-    with pytest.raises(LLMError):
-        AnthropicProvider(client=_Client(resp, exc)).complete("s", "u", ADVICE_SCHEMA)
-
-
-def test_llm_error_message_never_contains_the_key(monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret-123")
-    with pytest.raises(LLMError) as e:
-        AnthropicProvider(client=_Client(exc=RuntimeError("sk-secret-123 invalide"))).complete("s", "u", {})
-    assert "sk-secret-123" not in str(e.value)

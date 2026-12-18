@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/gnacadjaemeraude18-beep/Winnner_Trading/actions/workflows/ci.yml/badge.svg)](https://github.com/gnacadjaemeraude18-beep/Winnner_Trading/actions/workflows/ci.yml)
 
-Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, en **approche hybride** : un **bot à règles** (discipline) et une **IA / LLM** (lecture du contexte) travaillent ensemble, sous le contrôle d'un moteur de risque indépendant.
+Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **paper trading** (argent fictif) puis **trading réel**, en **approche hybride** : un **bot à règles** (discipline) et une **IA maison** (modèle entraîné sur nos propres données) travaillent ensemble, sous le contrôle d'un moteur de risque indépendant.
 
 > ⚠️ **Projet personnel.** Le trading comporte un risque de perte en capital et aucun gain n'est garanti.
 > Pour l'instant seul le mode simulation (`paper`) est implémenté : aucun ordre réel n'est envoyé.
@@ -13,7 +13,7 @@ Plateforme de trading algorithmique en **Python** : moteur de **backtest**, **pa
 2. Le valider avec un **backtest honnête** (frais, pas de fuite de données, séparation entraînement/test).
 3. Le faire tourner en **paper trading** pendant plusieurs semaines.
 4. Passer au **trading réel** avec un petit capital et des limites de risque strictes.
-5. Ajouter une **IA (LLM)** qui donne un avis, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
+5. Ajouter une **IA maison** (aucun service d'IA externe) qui donne un avis, tandis que le bot garde la main sur l'exécution et le risque (approche hybride).
 
 ## Architecture
 
@@ -30,10 +30,10 @@ src/winner_trading/
 ├── data.py             # Bougies datées, chargeur CSV, règle anti-fuite du futur
 ├── quality.py          # Contrôle qualité des données
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
-├── llm/                # Couche IA : fournisseur, contexte, avis structuré, prompts, budget et rejeu
+├── llm/                # Contrat d'avis : contexte, avis structuré, budget et rejeu (aucun fournisseur externe)
+├── ml/                 # Modèle maison : indicateurs, entraînement walk-forward, prévision de volatilité
+├── live/               # Moteur en direct : règle, risque, supervision, journal, broker simulé et MT5 (démo)
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
-├── llm_check.py        # Commande « llm-check » : un modèle respecte-t-il le format et le rythme ?
-├── cli_compare.py      # Commande « compare » : lance la comparaison sur un CSV (estimation, plafond, rejeu)
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
 ├── supervision.py      # Surveillance IA des positions ouvertes et chien de garde
@@ -83,35 +83,13 @@ Trois environnements : `backtest`, `paper` (défaut) et `live`. Copier `config/c
 ## Principes
 
 - **Paper trading d'abord.** Le mode réel n'est activé qu'après des semaines de simulation concluantes, avec un petit capital au départ.
-- **Les secrets restent hors du dépôt** : clé LLM, secret du Bridge et base de données dans `.env`, jamais commités. Les identifiants du compte broker restent dans MetaTrader 5, sur le VPS.
+- **Les secrets restent hors du dépôt** : secret du Bridge et base de données dans `.env`, jamais commités. Les identifiants du compte broker restent dans MetaTrader 5, sur le VPS.
 - **Le risque avant le signal** : chaque ordre passe par `risk.py`.
 - **Tout est testé** : une règle de stratégie sans test n'est pas fiable.
 
 ## Licence
 
 À définir.
-
-## Comparer le bot, l'IA et l'hybride sur ton historique
-
-```bash
-# 1. Estimer le nombre d'appels IA et le coût, sans rien appeler
-python -m winner_trading compare --csv xauusd_h1.csv --strategy sma_cross:20,50 --dry-run
-# 2. Rejouer des avis déjà enregistrés (aucun appel, aucun coût)
-python -m winner_trading compare --csv xauusd_h1.csv --strategy sma_cross:20,50 --provider replay --record avis.json --out resultat.json
-```
-
-Le fournisseur d'IA est interchangeable (`src/winner_trading/llm/provider.py`). Le jeu de test final est mis de côté : `--final-test` ne s'utilise qu'une fois, quand tout est réglé.
-
-## IA open source (aucun coût par appel)
-
-Le modèle tourne sur notre serveur avec [Ollama](https://ollama.com). Guide d'installation et choix du modèle : [docs/serveur-ia.md](docs/serveur-ia.md).
-
-```bash
-# Le modèle respecte-t-il le format et tient-il le rythme ? (avant tout backtest)
-python -m winner_trading llm-check --model qwen3:8b --csv xauusd_h1.csv
-# Comparer bot, IA et hybride (gratuit, mais lent sans carte graphique : voir --dry-run pour la durée)
-python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --model qwen3:8b --record avis.json --out resultat.json
-```
 
 ## Modèle maison (entraînement sur nos données)
 
@@ -127,3 +105,12 @@ Validation en walk-forward (apprendre sur le passé, tester sur une année jamai
 l'ouverture suivante, coûts réalistes, comparaison au bot et à « acheter toujours ». Résultats
 mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard après coûts (AUC autour de
 0,50) ; l'amplitude est en partie prévisible, surtout grâce à l'heure de la journée.
+
+## Tester sur un compte démo MT5
+
+```
+python -m winner_trading live --broker replay --data XAUUSD_H1.csv      # rejouer l'historique
+python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # compte DÉMO seulement
+```
+
+Le moteur refuse de démarrer sur un compte réel. Guide complet : [docs/test-demo.md](docs/test-demo.md).

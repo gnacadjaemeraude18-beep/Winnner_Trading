@@ -12,12 +12,6 @@ from .logs import decision_context, log_event, setup_logging
 
 
 def main(argv: list[str] | None = None) -> int:
-    if argv and argv[0] == "llm-check":
-        from .llm_check import run as run_check
-
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
-        return run_check(argv[1:])
     if argv and argv[0] == "live":
         from .live.cli_live import run as run_live
 
@@ -30,12 +24,6 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         return run_train(argv[1:])
-    if argv and argv[0] == "compare":
-        from .cli_compare import run
-
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
-        return run(argv[1:])
     setup_logging()
     logger = logging.getLogger("winner_trading")
     try:

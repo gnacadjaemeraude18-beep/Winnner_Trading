@@ -1,6 +1,6 @@
 # Architecture
 
-Le système est **hybride** : un **bot à règles** et une **IA (LLM)** travaillent ensemble. Le bot apporte la discipline, l'IA apporte la lecture du contexte. Un moteur de risque indépendant a toujours le dernier mot.
+Le système est **hybride** : un **bot à règles** et une **IA maison** travaillent ensemble. *Mise à jour déc. 2026 : l'IA est notre propre modèle entraîné sur nos données, sans aucune IA externe ; les mentions « LLM » ci-dessous et dans les schémas désignent ce rôle d'avis.* Le bot apporte la discipline, l'IA apporte la lecture du contexte. Un moteur de risque indépendant a toujours le dernier mot.
 
 ![Architecture hybride bot + IA](architecture.png)
 
