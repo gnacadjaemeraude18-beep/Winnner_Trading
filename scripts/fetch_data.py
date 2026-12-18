@@ -27,7 +27,7 @@ def fetch(symbol: str, rng: str, timeout: float = 30.0) -> list[tuple[str, float
     url = URL.format(symbol=urllib.parse.quote(symbol), rng=urllib.parse.quote(rng))
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (https fixe)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             payload = json.load(resp)
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Téléchargement impossible : {exc}") from exc
@@ -59,8 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="") as f:
         f.write("time,open,high,low,close,volume\n")
-        for t, o, h, lo, c, v in rows:
-            f.write(f"{t},{o:.2f},{h:.2f},{lo:.2f},{c:.2f},{v:.0f}\n")
+        f.writelines(f"{t},{o:.2f},{h:.2f},{lo:.2f},{c:.2f},{v:.0f}\n" for t, o, h, lo, c, v in rows)
     print(f"{len(rows)} bougies H1 ({rows[0][0]} -> {rows[-1][0]} UTC) écrites dans {out}")
     return 0
 
