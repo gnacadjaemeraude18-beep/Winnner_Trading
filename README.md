@@ -112,3 +112,18 @@ python -m winner_trading llm-check --model qwen3:8b --csv xauusd_h1.csv
 # Comparer bot, IA et hybride (gratuit, mais lent sans carte graphique : voir --dry-run pour la durée)
 python -m winner_trading compare --csv xauusd_h1.csv --provider ollama --model qwen3:8b --record avis.json --out resultat.json
 ```
+
+## Modèle maison (entraînement sur nos données)
+
+Aucune IA externe : le modèle s'entraîne sur l'historique XAUUSD de l'utilisateur (LightGBM). Installer :
+`pip install -r requirements-ml.txt`, puis :
+
+```
+python -m winner_trading train --data XAUUSD_H1.csv --target direction   # prédire la direction
+python -m winner_trading train --data XAUUSD_H1.csv --target vol         # prédire l'amplitude
+```
+
+Validation en walk-forward (apprendre sur le passé, tester sur une année jamais vue), entrée à
+l'ouverture suivante, coûts réalistes, comparaison au bot et à « acheter toujours ». Résultats
+mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard après coûts (AUC autour de
+0,50) ; l'amplitude est en partie prévisible, surtout grâce à l'heure de la journée.
