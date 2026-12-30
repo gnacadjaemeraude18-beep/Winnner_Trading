@@ -1,6 +1,7 @@
 # Cerveau dans le cloud, MT5 et tableau de bord sur le PC
 
-Architecture cible, décidée le 30 décembre 2026. Elle remplace la répartition des machines décrite dans
+Architecture cible du 30 décembre 2026 : l'IA dans le cloud, MT5 et le tableau de bord sur le PC. Garder aussi la règle et
+le risque sur le PC est un choix de conception, encore à confirmer. Elle remplace la répartition des machines décrite dans
 [architecture.md](architecture.md), où le bot, le risque et le tableau de bord étaient aussi dans le cloud.
 
 ```mermaid
