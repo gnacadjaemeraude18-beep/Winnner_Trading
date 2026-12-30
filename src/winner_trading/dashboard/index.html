@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>WINNER-T AI — Tableau de Bord de Trading</title>
+  <!-- Design : docs/maquettes/dashboard.html. Données réelles : GET /api/etat (voir server.py). -->
+  <style>
+    :root {
+      --bg-base: #0B0F17;
+      --bg-card: #131823;
+      --bg-card-hover: #182030;
+      --bg-input: #0E131D;
+      --border: #1E293B;
+      --border-strong: #2E3D56;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.12);
+      --coral: #F43F5E;
+      --coral-dim: rgba(244, 63, 94, 0.12);
+      --accent: #6366F1;
+      --accent-soft: #818CF8;
+      --accent-dim: rgba(99, 102, 241, 0.14);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .text-pos { color: var(--emerald); }
+    .text-neg { color: var(--coral); }
+    .text-muted { color: var(--text-secondary); }
+
+    .app-container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #3B82F6);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab:hover { color: var(--text-primary); }
+    .nav-tab.active { background: #1E293B; color: #FFFFFF; }
+
+    .header-balance-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 700;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .header-balance-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); }
+      100% { background-color: var(--bg-card); border-color: var(--border); }
+    }
+
+    @keyframes flashRed {
+      0% { background-color: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); }
+      100% { background-color: var(--bg-card); border-color: var(--border); }
+    }
+
+    .flash-up { animation: flashGreen 0.7s ease; }
+    .flash-down { animation: flashRed 0.7s ease; }
+
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view-section.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .day-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .day-banner h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .day-banner p { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: #5558E6; border-color: #5558E6; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .kpi-label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 500; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; color: #FFFFFF; line-height: 1.2; }
+    .kpi-sub { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+    .card-subtitle { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 0.86rem; }
+
+    thead th {
+      text-align: left;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr.clickable:hover { background-color: var(--bg-card-hover); }
+    tbody td { padding: 15px 14px; white-space: nowrap; }
+
+    .date-group-row td {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dir-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .dir-pill.buy { background: var(--emerald-dim); color: var(--emerald); }
+    .dir-pill.sell { background: var(--coral-dim); color: var(--coral); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .status-pill.open { background: var(--accent-dim); color: var(--accent-soft); }
+    .status-pill.closed { background: rgba(148, 163, 184, 0.12); color: #CBD5E1; }
+
+    .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .period-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .period-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .period-btn:hover { color: var(--text-primary); }
+    .period-btn.active { background: #1E293B; color: #FFFFFF; }
+
+    .control-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .control-input:focus { border-color: var(--accent); }
+
+    .journal-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-label { font-size: 0.74rem; color: var(--text-muted); }
+    .summary-value { font-size: 1.18rem; font-weight: 700; }
+
+    .settings-wrap { display: flex; justify-content: center; padding-top: 8px; }
+
+    .settings-card {
+      width: 100%;
+      max-width: 580px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .profile-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .profile-badge.conservateur { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.28); }
+    .profile-badge.equilibre { background: var(--accent-dim); color: var(--accent-soft); border: 1px solid rgba(99, 102, 241, 0.3); }
+    .profile-badge.agressif { background: var(--coral-dim); color: var(--coral); border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    .risk-input-row { display: flex; align-items: center; gap: 16px; }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1E293B;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .risk-number-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 10px;
+    }
+
+    .risk-number-wrap input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 9px 4px;
+      text-align: right;
+      outline: none;
+    }
+
+    .risk-number-wrap span { color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
+
+    .quick-risk-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .quick-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .quick-btn:hover { color: #FFFFFF; border-color: var(--border-strong); }
+    .quick-btn.active { background: var(--accent-dim); color: var(--accent-soft); border-color: rgba(99, 102, 241, 0.45); }
+
+    .risk-calc-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .risk-calc-box strong { color: #FFFFFF; font-weight: 700; }
+    .risk-calc-box .risk-euro-highlight { color: var(--accent-soft); font-weight: 700; }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.65);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 80;
+    }
+
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(400px, 100vw);
+      background: #0F141F;
+      border-left: 1px solid var(--border-strong);
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-btn:hover { color: #FFFFFF; }
+
+    .drawer-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .detail-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .detail-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 3px; }
+    .detail-value { font-size: 0.96rem; font-weight: 700; }
+
+    .ai-reason-box {
+      background: var(--accent-dim);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .ai-reason-box h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-soft);
+      margin-bottom: 8px;
+    }
+
+    .ai-reason-box p { font-size: 0.85rem; color: #E2E8F0; line-height: 1.55; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background: #131823;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #F1F5F9;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 120;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .app-container { padding: 16px 14px 48px; gap: 20px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .journal-summary { grid-template-columns: 1fr; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .nav-tabs { width: 100%; justify-content: space-between; }
+      .nav-tab { flex: 1; text-align: center; padding: 8px 10px; font-size: 0.8rem; }
+      .settings-card { padding: 22px 18px; }
+    }
+
+    /* --- ajouts au modèle : états du moteur, activité, commandes --- */
+    :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+    .kpi-value.text-pos, .kpi-sub.text-pos { color: var(--emerald); }
+    .kpi-value.text-neg, .kpi-sub.text-neg { color: var(--coral); }
+    [hidden] { display: none !important; }
+    .live-pill.pause { background: var(--amber-dim); color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
+    .live-pill.off { background: var(--coral-dim); color: var(--coral); border-color: rgba(244, 63, 94, 0.3); }
+    .live-pill.pause .live-dot { background: var(--amber); animation: none; }
+    .live-pill.off .live-dot { background: var(--coral); animation: none; }
+    .notice { border: 1px solid rgba(245, 158, 11, 0.35); background: var(--amber-dim); border-radius: var(--radius-md); padding: 14px 18px; font-size: 0.88rem; }
+    .notice code { font-size: 0.82rem; color: #FFFFFF; overflow-wrap: anywhere; }
+    .events { list-style: none; display: flex; flex-direction: column; }
+    .events li { display: grid; grid-template-columns: 104px 120px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(30, 41, 59, 0.65); font-size: 0.85rem; }
+    .events li:last-child { border-bottom: none; }
+    .events b { font-weight: 600; }
+    .empty { text-align: center; padding: 32px 14px; color: var(--text-secondary); white-space: normal; }
+    .settings-wrap { flex-direction: column; align-items: center; gap: 24px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger { background: transparent; border-color: rgba(244, 63, 94, 0.5); color: var(--coral); }
+    .btn-danger:hover:not(:disabled) { background: var(--coral-dim); border-color: var(--coral); }
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .control-row + .control-row { border-top: 1px solid var(--border); padding-top: 22px; }
+    .control-row .btn { flex-shrink: 0; }
+    .drawer { visibility: hidden; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s; }
+    .drawer.open { visibility: visible; }
+    .toast.error { border-color: rgba(244, 63, 94, 0.55); }
+    .toast { width: max-content; max-width: calc(100vw - 32px); }
+    @media (max-width: 640px) {
+      .events li { grid-template-columns: 1fr auto; gap: 2px 12px; }
+      .events li span:last-child { grid-column: 1 / -1; }
+      .control-row { flex-direction: column; align-items: stretch; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          WINNER-T AI
+          <span id="statusPill" class="live-pill off" role="status"><span class="live-dot"></span><span id="statusText">Connexion…</span></span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Navigation principale">
+        <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true">Vue d'ensemble</button>
+        <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">Journal</button>
+        <button class="nav-tab" data-tab="settings" role="tab" aria-selected="false">Paramètres</button>
+      </nav>
+
+      <div id="headerBalanceBadge" class="header-balance-badge" aria-live="polite">
+        <span class="header-balance-label">Solde</span>
+        <span id="headerBalanceValue" class="tabular">—</span>
+      </div>
+    </header>
+
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <main id="tab-overview" class="view-section active">
+      <div class="day-banner">
+        <div>
+          <h1>Aujourd'hui</h1>
+          <p id="todayLabel"></p>
+        </div>
+        <span id="updatedLabel" class="text-muted tabular" style="font-size:0.8rem;"></span>
+      </div>
+
+      <section class="kpi-grid" aria-label="Indicateurs du jour">
+        <article class="kpi-card" id="kpiBalanceCard">
+          <span class="kpi-label">Solde actuel</span>
+          <span id="kpiBalance" class="kpi-value tabular">—</span>
+          <span id="kpiAccount" class="kpi-sub">—</span>
+        </article>
+
+        <article class="kpi-card" id="kpiEquityCard">
+          <span class="kpi-label">Équité en direct</span>
+          <span id="kpiEquity" class="kpi-value tabular">—</span>
+          <span id="kpiFloatingSub" class="kpi-sub tabular">—</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">P&amp;L du jour</span>
+          <span id="kpiTodayPnl" class="kpi-value tabular">—</span>
+          <span id="kpiTodayPct" class="kpi-sub tabular">—</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Risque configuré</span>
+          <span id="kpiRiskPct" class="kpi-value tabular">—</span>
+          <span id="kpiRiskEuro" class="kpi-sub tabular">—</span>
+        </article>
+      </section>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Trades du jour</div>
+            <div class="card-subtitle">Positions ouvertes, ou clôturées aujourd'hui. Cliquez sur une ligne pour voir la raison.</div>
+          </div>
+          <span id="todayCountBadge" class="status-pill open tabular">0 trade</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Heure</th>
+                <th>Actif</th>
+                <th>Direction</th>
+                <th>Lot</th>
+                <th>Statut</th>
+                <th style="text-align:right;">P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="todayTradesBody"></tbody>
+          </table>
+        </div>
+      </article>
+    
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Activité du moteur</div>
+            <div class="card-subtitle">Ses dernières décisions, y compris quand il choisit de ne rien faire</div>
+          </div>
+        </div>
+        <ul id="events" class="events"></ul>
+      </article>
+    </main>
+
+    <main id="tab-journal" class="view-section">
+      <div class="day-banner">
+        <div>
+          <h1>Journal</h1>
+          <p>Trades du moteur, lus dans l'historique de MT5</p>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="filters-bar">
+            <div class="period-group" role="group" aria-label="Période">
+              <button class="period-btn active" data-period="TODAY">Aujourd'hui</button>
+              <button class="period-btn" data-period="7D">7 jours</button>
+              <button class="period-btn" data-period="30D">30 jours</button>
+              <button class="period-btn" data-period="ALL">Tout</button>
+            </div>
+
+            <input type="date" id="dateFilter" class="control-input" aria-label="Filtrer par date précise" />
+
+            <select id="assetFilter" class="control-input" aria-label="Filtrer par actif">
+              <option value="ALL">Tous les actifs</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="journal-summary">
+          <div class="summary-item">
+            <span class="summary-label">Nombre de trades</span>
+            <span id="sumCount" class="summary-value tabular">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Taux de réussite</span>
+            <span id="sumWinRate" class="summary-value tabular">0%</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">P&amp;L total</span>
+            <span id="sumPnl" class="summary-value tabular">0,00 €</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ouverture</th>
+                <th>Actif</th>
+                <th>Direction</th>
+                <th>Lot</th>
+                <th>Entrée / Sortie</th>
+                <th style="text-align:right;">P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <main id="tab-settings" class="view-section">
+      <div class="settings-wrap">
+        <article class="settings-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h1 style="font-size:1.3rem; font-weight:700;">Gestion du risque</h1>
+              <p class="card-subtitle" style="margin-top:4px;">Définissez le pourcentage maximal de votre capital risqué par trade.</p>
+            </div>
+            <span id="riskProfileBadge" class="profile-badge equilibre">Équilibré</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="risk-input-row">
+              <input id="riskSlider" type="range" min="0.25" max="3" step="0.25" value="1" aria-label="Pourcentage de risque" />
+              <div class="risk-number-wrap">
+                <input id="riskNumber" type="number" min="0.25" max="3" step="0.25" value="1" aria-label="Pourcentage de risque numérique" />
+                <span>%</span>
+              </div>
+            </div>
+
+            <div class="quick-risk-btns" role="group" aria-label="Sélection rapide du risque">
+              <button class="quick-btn" data-risk="0.5">0,5 %</button>
+              <button class="quick-btn active" data-risk="1">1 %</button>
+              <button class="quick-btn" data-risk="2">2 %</button>
+              <button class="quick-btn" data-risk="3">3 %</button>
+            </div>
+          </div>
+
+          <div id="riskCalcBox" class="risk-calc-box tabular">
+            —
+          </div>
+
+          <button id="saveRiskBtn" class="btn btn-primary" style="width:100%; padding:12px 18px; font-size:0.9rem;">
+            Enregistrer
+          </button>
+          <p class="card-subtitle">Appliqué aux prochains trades. Le plafond de <span id="capLabel">3 %</span> est fixé dans le moteur.</p>
+        </article>
+
+        <article class="settings-card">
+          <h2 style="font-size:1.3rem; font-weight:700;">Contrôle du moteur</h2>
+          <div class="control-row">
+            <div>
+              <div class="card-title" id="pauseTitle">Nouvelles positions autorisées</div>
+              <p class="card-subtitle">En pause, le moteur n'ouvre plus rien. Il continue de surveiller les positions ouvertes et leurs stops.</p>
+            </div>
+            <button id="pauseBtn" class="btn">Mettre en pause</button>
+          </div>
+          <div class="control-row">
+            <div>
+              <div class="card-title">Arrêt d'urgence</div>
+              <p id="killHelp" class="card-subtitle">Le moteur ferme toutes ses positions au prix du marché, puis s'arrête.</p>
+            </div>
+            <button id="killBtn" class="btn btn-danger">Tout fermer</button>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="tradeDrawer" class="drawer" aria-hidden="true" aria-label="Détail du trade">
+    <div class="drawer-header">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 id="drAsset" style="font-size:1.1rem; font-weight:700;">XAU/USD</h3>
+          <span id="drDir" class="dir-pill buy">Achat</span>
+        </div>
+        <div id="drTime" class="text-muted tabular" style="font-size:0.76rem; margin-top:2px;">—</div>
+      </div>
+      <button id="closeDrawerBtn" class="close-btn" aria-label="Fermer">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="detail-item" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="detail-label">P&amp;L</div>
+          <div id="drPnl" class="detail-value tabular text-pos" style="font-size:1.3rem;">—</div>
+        </div>
+        <span id="drStatus" class="status-pill open">Ouvert</span>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Lot</div>
+          <div id="drLot" class="detail-value tabular">—</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Entrée</div>
+          <div id="drEntry" class="detail-value tabular">—</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Sortie / Actuel</div>
+          <div id="drExit" class="detail-value tabular">—</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label" id="drStopLabel">Stop-loss</div>
+          <div id="drStop" class="detail-value tabular">—</div>
+        </div>
+      </div>
+
+      <div class="ai-reason-box">
+        <h4>Raison de l'entrée</h4>
+        <p id="drReason">—</p>
+      </div>
+      <div class="ai-reason-box">
+        <h4>Avis de l'IA</h4>
+        <p id="drAi">—</p>
+      </div>
+      <div class="ai-reason-box" id="drExitBox">
+        <h4 id="drExitTitle">Raison de la sortie</h4>
+        <p id="drExitReason">—</p>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText">Paramètres enregistrés</span>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const ui = { data: null, period: "TODAY", date: "", asset: "ALL", selected: null, draft: null, killArmed: false, prev: {}, offline: false };
+
+    /* --- formatage --- */
+    function money(v, sign = false) {
+      if (v === null || v === undefined) return "—";
+      const currency = ui.data?.etat?.compte?.devise || "USD";
+      const n = Math.abs(v) < 0.005 ? 0 : v;
+      try {
+        return n.toLocaleString("fr-FR", { style: "currency", currency, currencyDisplay: "narrowSymbol", signDisplay: sign ? "exceptZero" : "auto" });
+      } catch { return n.toFixed(2) + " " + currency; }
+    }
+    const pct = (v, sign = false) => v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: sign ? "exceptZero" : "auto" }) + " %";
+    const price = v => v === null || v === undefined ? "—" : v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tone = v => v > 0.004 ? "text-pos" : v < -0.004 ? "text-neg" : "";
+    const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const dayOf = iso => dayKey(new Date(iso));
+    const today = () => dayKey(new Date());
+    const hour = iso => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const dateFr = key => key.split("-").reverse().join("/");
+    const when = iso => (dayOf(iso) === today() ? "" : dateFr(dayOf(iso)).slice(0, 5) + " ") + hour(iso);
+
+    const isOpen = t => !t.ferme;
+    const allTrades = () => ui.data?.etat ? [...ui.data.etat.positions, ...ui.data.etat.trades] : [];
+
+    /* --- état du moteur --- */
+    const STATUS = {
+      actif: ["", "En direct"], pause: ["pause", "En pause"], arrete: ["off", "Arrêté"],
+      muet: ["off", "Sans réponse"], jamais: ["off", "Moteur non lancé"],
+    };
+
+    function renderStatus() {
+      const d = ui.data, e = d?.etat;
+      const [cls, text] = ui.offline ? ["off", "Déconnecté"] : STATUS[d.statut];
+      $("statusPill").className = "live-pill " + cls;
+      if ($("statusText").textContent !== text) $("statusText").textContent = text;
+
+      let html = "";
+      const launch = "<br><code>python -m winner_trading live --broker mt5</code>";
+      if (ui.offline) html = "Le tableau de bord ne répond plus. Relancez-le dans PowerShell. Les chiffres affichés ne sont plus à jour.";
+      else if (d.statut === "jamais") html = "Le moteur n'a pas encore tourné avec ce tableau de bord. Ouvrez MT5, puis lancez-le :" + launch;
+      else if (d.kill && ["arrete", "muet"].includes(d.statut)) html = `Moteur arrêté : ${esc(e.arret || "sans réponse")}. L'arrêt d'urgence est encore actif : levez-le dans Paramètres avant de relancer le moteur.`;
+      else if (d.kill) html = "Arrêt d'urgence en cours : le moteur ferme ses positions. " + esc(d.evenements.find(x => x.type.startsWith("arret_urgence"))?.type === "arret_urgence_incomplet" ? d.evenements.find(x => x.type === "arret_urgence_incomplet").texte : "");
+      else if (d.statut === "arrete") html = `Moteur arrêté : ${esc(e.arret)}. Pour le relancer :` + launch;
+      else if (d.statut === "muet") html = `Le moteur ne donne plus de nouvelles depuis ${when(e.maj)}. Vérifiez sa fenêtre PowerShell. Les chiffres affichés datent de ce moment.`;
+      else if (e.erreur) html = `MT5 ne répond pas correctement : ${esc(e.erreur)}`;
+      else if (e.limite_atteinte) html = `Limite de perte atteinte : ${esc(e.limite_atteinte)}. Aucune nouvelle position jusqu'au redémarrage du moteur.`;
+      if ($("notice").innerHTML !== html && $("notice").dataset.html !== html) { $("notice").innerHTML = html; $("notice").dataset.html = html; }
+      $("notice").hidden = !html;
+      $("updatedLabel").textContent = e ? `Mis à jour à ${new Date(e.maj).toLocaleTimeString("fr-FR")}${e.heure_courtier ? " · trades à l'heure du courtier" : ""}` : "";
+    }
+
+    function renderOverview() {
+      const e = ui.data.etat, c = e?.compte, now = new Date();
+      const label = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      $("todayLabel").textContent = label[0].toUpperCase() + label.slice(1);
+
+      $("headerBalanceValue").textContent = $("kpiBalance").textContent = money(c?.solde);
+      $("kpiAccount").textContent = c ? `Compte MT5 ${c.demo ? "démo" : "réel"} · ${c.numero}` : "Compte MT5 non lu";
+      $("kpiEquity").textContent = money(c?.equite);
+      const accountFloating = c ? c.equite - c.solde : 0;
+      $("kpiFloatingSub").textContent = c ? "Latent : " + money(accountFloating, true) : "—";
+      $("kpiFloatingSub").className = "kpi-sub tabular " + tone(accountFloating);
+
+      const closed = allTrades().filter(t => !isOpen(t) && dayOf(t.ferme) === today()).reduce((s, t) => s + t.pnl, 0);
+      const floating = (e?.positions || []).reduce((s, t) => s + t.pnl, 0);
+      const total = closed + floating, start = c ? c.solde - closed : 0;
+      $("kpiTodayPnl").textContent = c ? money(total, true) : "—";
+      $("kpiTodayPnl").className = "kpi-value tabular " + tone(total);
+      $("kpiTodayPct").textContent = c && start > 0 ? `${pct(total / start * 100, true)} · positions ouvertes incluses` : "—";
+      $("kpiTodayPct").className = "kpi-sub tabular " + tone(total);
+
+      $("kpiRiskPct").textContent = e ? pct(e.risque * 100) : "—";
+      $("kpiRiskEuro").textContent = c ? `Max ${money(c.equite * e.risque)} / trade` : "—";
+
+      if (c && ui.prev.equite !== undefined && c.equite !== ui.prev.equite) flash(["kpiEquityCard"], c.equite > ui.prev.equite);
+      if (c && ui.prev.solde !== undefined && c.solde !== ui.prev.solde) flash(["headerBalanceBadge", "kpiBalanceCard"], c.solde > ui.prev.solde);
+      if (c) ui.prev = { equite: c.equite, solde: c.solde };
+
+      const list = allTrades().filter(t => isOpen(t) || dayOf(t.ferme) === today());
+      $("todayCountBadge").textContent = `${list.length} trade${list.length > 1 ? "s" : ""}`;
+      fill("todayTradesBody", list.length ? list.map(t => `
+        <tr class="clickable" tabindex="0" data-id="${t.ticket}">
+          <td class="tabular text-muted">${when(t.ouvert)}</td>
+          <td style="font-weight:700;">${esc(t.actif)}</td>
+          <td>${dirPill(t)}</td>
+          <td class="tabular text-muted">${price(t.lots)}</td>
+          <td><span class="status-pill ${isOpen(t) ? "open" : "closed"}">${isOpen(t) ? "Ouvert" : "Clôturé"}</span></td>
+          <td class="tabular ${tone(t.pnl)}" style="text-align:right; font-weight:700;">${money(t.pnl, true)}</td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty">Aucun trade aujourd'hui. L'activité du moteur ci-dessous dit pourquoi.</td></tr>`);
+
+      fill("events", ui.data.evenements.length ? ui.data.evenements.slice(0, 12).map(x => `
+        <li><span class="tabular text-muted">${when(x.t)}</span><b>${esc(x.titre)}</b><span class="text-muted">${esc(x.texte)}</span></li>`).join("")
+        : `<li class="empty" style="display:block;">Aucune décision enregistrée pour le moment.</li>`);
+    }
+
+    const dirPill = t => `<span class="dir-pill ${t.sens === "achat" ? "buy" : "sell"}">${t.sens === "achat" ? "Achat" : "Vente"}</span>`;
+
+    /* Ne touche au tableau que s'il a changé : garde le focus clavier et la sélection de texte. */
+    function fill(id, html) {
+      const el = $(id);
+      if (el.dataset.html === html) return;
+      const focused = el.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+      el.innerHTML = html;
+      el.dataset.html = html;
+      if (focused) el.querySelector(`[data-id="${focused}"]`)?.focus();
+    }
+
+    function flash(ids, up) {
+      ids.forEach(id => {
+        const el = $(id);
+        el.classList.remove("flash-up", "flash-down");
+        void el.offsetWidth;
+        el.classList.add(up ? "flash-up" : "flash-down");
+      });
+    }
+
+    /* --- journal --- */
+    function renderJournal() {
+      const assets = [...new Set(allTrades().map(t => t.actif))].sort();
+      const options = `<option value="ALL">Tous les actifs</option>` + assets.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      if ($("assetFilter").dataset.html !== options) {
+        fill("assetFilter", options);
+        if (!assets.includes(ui.asset)) ui.asset = "ALL";
+        $("assetFilter").value = ui.asset;
+      }
+      const midnight = new Date(today() + "T00:00:00");
+      const list = allTrades().filter(t => {
+        const day = dayOf(t.ouvert);
+        if (ui.asset !== "ALL" && t.actif !== ui.asset) return false;
+        if (ui.date) return day === ui.date;
+        if (ui.period === "TODAY") return day === today();
+        const days = Math.round((midnight - new Date(day + "T00:00:00")) / 86400000);
+        return ui.period === "7D" ? days <= 7 : ui.period === "30D" ? days <= 30 : true;
+      });
+      const closed = list.filter(t => !isOpen(t)), total = list.reduce((s, t) => s + t.pnl, 0);
+      $("sumCount").textContent = list.length;
+      $("sumWinRate").textContent = closed.length ? Math.round(closed.filter(t => t.pnl > 0).length / closed.length * 100) + " %" : "—";
+      $("sumPnl").textContent = money(total, true);
+      $("sumPnl").className = "summary-value tabular " + tone(total);
+
+      const groups = {};
+      list.forEach(t => (groups[dayOf(t.ouvert)] ||= []).push(t));
+      fill("journalBody", list.length ? Object.keys(groups).sort().reverse().map(day =>
+        `<tr class="date-group-row"><td colspan="6">${day === today() ? "Aujourd'hui, " : ""}${dateFr(day)}</td></tr>` +
+        groups[day].sort((a, b) => b.ouvert.localeCompare(a.ouvert)).map(t => `
+          <tr class="clickable" tabindex="0" data-id="${t.ticket}">
+            <td class="tabular text-muted">${dateFr(day)} • ${hour(t.ouvert)}</td>
+            <td style="font-weight:700;">${esc(t.actif)}</td>
+            <td>${dirPill(t)}</td>
+            <td class="tabular text-muted">${price(t.lots)}</td>
+            <td class="tabular">${price(t.entree)} &rarr; ${isOpen(t) ? "ouvert" : price(t.sortie)}</td>
+            <td class="tabular ${tone(t.pnl)}" style="text-align:right; font-weight:700;">${money(t.pnl, true)}</td>
+          </tr>`).join("")).join("") : `<tr><td colspan="6" class="empty">Aucun trade pour ces filtres.</td></tr>`);
+    }
+
+    /* --- paramètres --- */
+    function renderSettings() {
+      const d = ui.data, e = d.etat, cap = (e?.risque_plafond ?? 0.03) * 100;
+      const saved = (d.reglages.risque ?? e?.risque ?? 0.01) * 100;
+      const val = ui.draft ?? saved;
+      $("riskSlider").max = $("riskNumber").max = cap;
+      $("riskSlider").value = val;
+      if (document.activeElement !== $("riskNumber")) $("riskNumber").value = +val.toFixed(2);
+      $("capLabel").textContent = cap.toLocaleString("fr-FR") + " %";
+      document.querySelectorAll(".quick-btn").forEach(b => {
+        b.hidden = +b.dataset.risk > cap + 1e-9;
+        b.classList.toggle("active", Math.abs(b.dataset.risk - val) < 0.001);
+      });
+      const [name, cls] = val <= 0.75 ? ["Conservateur", "conservateur"] : val <= 2 ? ["Équilibré", "equilibre"] : ["Agressif", "agressif"];
+      $("riskProfileBadge").textContent = name;
+      $("riskProfileBadge").className = "profile-badge " + cls;
+      const c = e?.compte;
+      $("riskCalcBox").innerHTML = c
+        ? `Sur votre capital de <strong>${money(c.equite)}</strong>, vous visez une perte maximale de <span class="risk-euro-highlight">${money(c.equite * val / 100)}</span> par trade. Un saut de prix peut faire sortir au-delà du stop.`
+        : "Le montant s'affichera dès que le moteur aura lu votre compte MT5.";
+
+      const active = d.reglages.nouvelles_positions ?? e?.nouvelles_positions ?? true;
+      $("pauseTitle").textContent = active ? "Nouvelles positions autorisées" : "Nouvelles positions en pause";
+      $("pauseBtn").textContent = active ? "Mettre en pause" : "Reprendre";
+      $("pauseBtn").dataset.next = String(!active);
+
+      const running = !ui.offline && ["actif", "pause"].includes(d.statut);
+      if (!running || d.kill) ui.killArmed = false;
+      $("killBtn").textContent = d.kill ? "Lever l'arrêt" : ui.killArmed ? "Confirmer la fermeture" : "Tout fermer";
+      $("killBtn").disabled = !running && !d.kill;
+      $("killHelp").textContent = d.kill ? "Arrêt d'urgence demandé. Le moteur ne redémarrera pas tant que vous ne l'aurez pas levé."
+        : running ? "Le moteur ferme toutes ses positions au prix du marché, puis s'arrête."
+        : "Le moteur ne tourne pas, il ne peut rien fermer. Pour fermer une position, utilisez MT5.";
+    }
+
+    /* --- tiroir --- */
+    function renderDrawer() {
+      const t = allTrades().find(x => String(x.ticket) === ui.selected);
+      if (!t) return ui.selected && closeDrawer();
+      const open = isOpen(t);
+      $("drAsset").textContent = t.actif;
+      $("drDir").textContent = t.sens === "achat" ? "Achat" : "Vente";
+      $("drDir").className = "dir-pill " + (t.sens === "achat" ? "buy" : "sell");
+      $("drTime").textContent = `${dateFr(dayOf(t.ouvert))} • ${hour(t.ouvert)}${open ? "" : " → " + when(t.ferme)}${t.test ? " • ordre test" : ""}`;
+      $("drPnl").textContent = money(t.pnl, true);
+      $("drPnl").className = "detail-value tabular " + tone(t.pnl);
+      $("drStatus").textContent = open ? "Ouvert" : "Clôturé";
+      $("drStatus").className = "status-pill " + (open ? "open" : "closed");
+      $("drLot").textContent = price(t.lots);
+      $("drEntry").textContent = price(t.entree);
+      $("drExit").textContent = price(open ? t.actuel : t.sortie);
+      $("drStopLabel").textContent = open ? "Stop-loss actuel" : "Stop-loss de départ";
+      $("drStop").textContent = open && !t.stop ? "Aucun" : price(open ? t.stop : t.stop_initial);
+      $("drStop").className = "detail-value tabular " + (open && !t.stop ? "text-neg" : "");
+      $("drReason").textContent = t.test ? "Ordre test lancé à la main, sans signal." : t.raison || "Non trouvée dans le journal du moteur.";
+      $("drAi").textContent = t.ia || "L'IA n'a pas donné d'avis sur ce trade : la règle a décidé seule.";
+      $("drExitTitle").textContent = open ? "Surveillance" : "Raison de la sortie";
+      $("drExitReason").textContent = open
+        ? (t.examen ? `Dernier examen par le moteur : ${when(t.examen)}. Il a lieu à chaque bougie d'une heure.` : "Premier examen à la prochaine bougie d'une heure.")
+        : t.cause === "stop" ? "Stop-loss touché."
+        : t.sortie_raison ? t.sortie_raison[0].toUpperCase() + t.sortie_raison.slice(1) + "."
+        : { objectif: "Objectif de gain atteint.", marge: "Fermé par le courtier : marge insuffisante.", moteur: "Fermé par le moteur." }[t.cause] || "Fermé à la main dans MT5.";
+    }
+
+    let lastFocus = null;
+    function openDrawer(id) {
+      lastFocus = document.activeElement;
+      ui.selected = id;
+      renderDrawer();
+      $("drawerBackdrop").classList.add("open");
+      $("tradeDrawer").classList.add("open");
+      $("tradeDrawer").setAttribute("aria-hidden", "false");
+      $("closeDrawerBtn").focus();
+    }
+
+    function closeDrawer() {
+      ui.selected = null;
+      $("drawerBackdrop").classList.remove("open");
+      $("tradeDrawer").classList.remove("open");
+      $("tradeDrawer").setAttribute("aria-hidden", "true");
+      lastFocus?.focus();
+    }
+
+    /* --- échanges avec le serveur local --- */
+    let toastTimer = null;
+    function showToast(msg, error = false) {
+      $("toastText").textContent = msg;
+      $("toast").classList.toggle("error", error);
+      $("toast").querySelector("svg").style.display = error ? "none" : "";
+      $("toast").classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toast").classList.remove("show"), error ? 6000 : 2600);
+    }
+
+    function render() {
+      renderStatus();
+      if (!ui.data) return;
+      renderOverview();
+      renderJournal();
+      renderSettings();
+      renderDrawer();
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/etat");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erreur);
+        ui.data = data;
+        ui.offline = false;
+      } catch {
+        ui.offline = true;
+      }
+      render();
+    }
+
+    async function send(path, body, message) {
+      try {
+        const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Winner-T": "1" }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erreur);
+        showToast(message);
+        await refresh();
+        return true;
+      } catch (err) {
+        showToast(err instanceof TypeError ? "Le tableau de bord ne répond plus : rien n'a été envoyé." : err.message, true);
+        return false;
+      }
+    }
+
+    /* --- événements --- */
+    document.querySelectorAll(".nav-tab").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".nav-tab").forEach(t => {
+        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-selected", String(t === tab));
+      });
+      document.querySelectorAll(".view-section").forEach(s => s.classList.toggle("active", s.id === "tab-" + tab.dataset.tab));
+    }));
+
+    ["todayTradesBody", "journalBody"].forEach(id => {
+      const pick = ev => ev.target.closest("tr[data-id]");
+      $(id).addEventListener("click", ev => { const row = pick(ev); if (row) openDrawer(row.dataset.id); });
+      $(id).addEventListener("keydown", ev => { const row = pick(ev); if (row && ev.key === "Enter") openDrawer(row.dataset.id); });
+    });
+
+    const periodButtons = document.querySelectorAll(".period-btn");
+    periodButtons.forEach(btn => btn.addEventListener("click", () => {
+      periodButtons.forEach(b => b.classList.toggle("active", b === btn));
+      ui.period = btn.dataset.period;
+      ui.date = $("dateFilter").value = "";
+      renderJournal();
+    }));
+    $("dateFilter").addEventListener("change", ev => {
+      ui.date = ev.target.value;
+      periodButtons.forEach(b => b.classList.toggle("active", !ui.date && b.dataset.period === ui.period));
+      renderJournal();
+    });
+    $("assetFilter").addEventListener("change", ev => { ui.asset = ev.target.value; renderJournal(); });
+
+    function setDraft(v) {
+      if (!Number.isFinite(v) || !ui.data) return;
+      ui.draft = Math.min(+$("riskSlider").max, Math.max(0.25, v));
+      renderSettings();
+    }
+    $("riskSlider").addEventListener("input", ev => setDraft(parseFloat(ev.target.value)));
+    $("riskNumber").addEventListener("input", ev => setDraft(parseFloat(ev.target.value)));
+    $("riskNumber").addEventListener("blur", () => ui.data && renderSettings());
+    document.querySelectorAll(".quick-btn").forEach(b => b.addEventListener("click", () => setDraft(parseFloat(b.dataset.risk))));
+    $("saveRiskBtn").addEventListener("click", async () => {
+      const v = ui.draft ?? parseFloat($("riskNumber").value);
+      if (await send("/api/risque", { risque: v / 100 }, `Risque enregistré : ${pct(v)} par trade`)) { ui.draft = null; render(); }
+    });
+
+    $("pauseBtn").addEventListener("click", () => {
+      const actif = $("pauseBtn").dataset.next === "true";
+      send("/api/nouvelles-positions", { actif }, actif ? "Nouvelles positions autorisées" : "Pause enregistrée");
+    });
+
+    let killTimer = null;
+    $("killBtn").addEventListener("click", () => {
+      clearTimeout(killTimer);
+      if (ui.data.kill) return send("/api/urgence", { actif: false }, "Arrêt d'urgence levé");
+      if (!ui.killArmed) {  // deux clics, pour éviter une fermeture par erreur
+        ui.killArmed = true;
+        killTimer = setTimeout(() => { ui.killArmed = false; renderSettings(); }, 6000);
+        return renderSettings();
+      }
+      ui.killArmed = false;
+      send("/api/urgence", { actif: true }, "Arrêt d'urgence demandé au moteur");
+    });
+
+    $("closeDrawerBtn").addEventListener("click", closeDrawer);
+    $("drawerBackdrop").addEventListener("click", closeDrawer);
+    window.addEventListener("keydown", ev => { if (ev.key === "Escape" && ui.selected) closeDrawer(); });
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

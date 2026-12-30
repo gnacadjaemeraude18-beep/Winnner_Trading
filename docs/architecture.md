@@ -169,7 +169,7 @@ Détails : Epic 15 du [backlog](user-stories.md).
 | Broker simulé | en place : `broker/paper.py` |
 | MT5 Bridge, plateforme 24h/24 | à faire (Epic 13) |
 | PostgreSQL / Redis | à faire (US-13.6, US-13.7) |
-| Dashboard | à faire (US-13.8 à 13.11) |
+| Dashboard | version locale faite ([guide](tableau-de-bord.md)) ; alertes (US-13.11) à faire |
 | Agent IA (LLM) | à faire (Epic 4) |
 | Décideur hybride et règles de cohabitation | à faire (Epic 5) |
 

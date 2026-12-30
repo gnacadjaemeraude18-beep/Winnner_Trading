@@ -24,9 +24,10 @@ Vérifier ce compte avant de lancer. La première ligne affichée indique `Compt
 2. Outils > Options > Expert Advisors : cocher « Autoriser le trading algorithmique ».
 3. Installer Python 3.10+ puis, dans le dossier du projet : `pip install -e . MetaTrader5`
 4. Vérifier le nom exact du symbole chez le courtier (souvent `XAUUSD`, parfois `GOLD` ou `XAUUSD.m`).
-5. Lancer : `python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01`
-6. Arrêt d'urgence : créer un fichier nommé `KILL` dans le dossier de lancement. Le moteur ferme
-   tout et s'arrête. Ctrl+C arrête le moteur mais laisse les stops en place chez le courtier.
+5. Lancer : `python -m winner_trading live --broker mt5 --symbol XAUUSD` (risque : celui du tableau de bord, sinon 1 %)
+6. Suivre le moteur : [tableau de bord](tableau-de-bord.md), dans une deuxième fenêtre PowerShell.
+7. Arrêt d'urgence : bouton « Tout fermer » du tableau de bord, ou fichier nommé `KILL` dans le dossier de
+   lancement. Le moteur ferme tout en quelques secondes et s'arrête. Ctrl+C arrête le moteur mais laisse les stops en place chez le courtier.
 
 ## Test unique : valider l'envoi d'ordres
 

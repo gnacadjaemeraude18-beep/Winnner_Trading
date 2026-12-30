@@ -17,6 +17,9 @@ ml = ["numpy>=1.26", "pandas>=2", "lightgbm>=4", "scikit-learn>=1.4", "scipy>=1.
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+winner_trading = ["dashboard/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

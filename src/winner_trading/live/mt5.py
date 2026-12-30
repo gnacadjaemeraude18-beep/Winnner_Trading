@@ -11,7 +11,8 @@ ATTENTION : la lecture du marché a fonctionné sur un compte démo, mais l'envo
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 
 from ..data import Candle
 from .protocol import Account, OrderRequest, OrderResult, Position, Quote
@@ -48,6 +49,8 @@ class Mt5Broker:
         if info is None:
             raise Mt5Error("Aucun compte connecté dans MT5")
         self.login = info.login
+        self._last_tick: float | None = None
+        self._server_offset: int | None = None  # heure du courtier moins UTC, en secondes
         if not mt5.symbol_select(symbol, True):
             raise Mt5Error(f"Symbole {symbol} introuvable chez ce courtier (vérifier le nom exact)")
 
@@ -94,6 +97,76 @@ class Mt5Broker:
     def account(self) -> Account:
         i = self.mt5.account_info()
         return Account(float(i.equity), float(i.balance), i.trade_mode == self.mt5.ACCOUNT_TRADE_MODE_DEMO)
+
+    # --- lecture pour le tableau de bord (voir live/etat.py) -----------------------------------
+    def _measure_offset(self) -> None:
+        """MT5 date tout à l'heure de son serveur. Le décalage n'est lisible que sur un prix qui vient de bouger."""
+        tick = self.mt5.symbol_info_tick(self.symbol)
+        if tick is None:
+            return
+        if self._last_tick is not None and tick.time > self._last_tick:
+            gap = tick.time - datetime.now(timezone.utc).timestamp()
+            self._server_offset = round(gap / 1800) * 1800
+        self._last_tick = tick.time
+
+    def _utc(self, server_time: float) -> str:
+        return datetime.fromtimestamp(server_time - (self._server_offset or 0), timezone.utc).isoformat()
+
+    def etat(self) -> dict:
+        """Compte et positions du moteur. Lève Mt5Error si la lecture échoue."""
+        refusal = self._account_refusal()
+        if refusal:
+            raise Mt5Error(refusal)
+        self._measure_offset()
+        i = self.mt5.account_info()
+        raw = self.mt5.positions_get(symbol=self.symbol)
+        if raw is None:
+            err = self.mt5.last_error()
+            if err[0] != RES_S_OK:
+                raise Mt5Error(f"lecture des positions impossible : {err}")
+            raw = []
+        return {
+            "compte": {"solde": i.balance, "equite": i.equity, "devise": i.currency, "numero": i.login,
+                       "demo": i.trade_mode == self.mt5.ACCOUNT_TRADE_MODE_DEMO},
+            "heure_courtier": self._server_offset is None,
+            "positions": [
+                {"ticket": p.ticket, "actif": p.symbol, "id": p.comment, "lots": p.volume, "entree": p.price_open,
+                 "sens": "achat" if p.type == self.mt5.POSITION_TYPE_BUY else "vente",
+                 "actuel": p.price_current, "stop": p.sl or None, "ouvert": self._utc(p.time),
+                 "pnl": p.profit + p.swap}
+                for p in raw if p.magic == self.magic
+            ],
+        }  # fmt: skip
+
+    def trades_fermes(self) -> list[dict]:
+        """Trades du moteur entièrement fermés, y compris par le stop-loss, d'après l'historique de MT5."""
+        end = datetime.now(timezone.utc) + timedelta(days=2)  # l'heure du serveur peut être en avance
+        deals = self.mt5.history_deals_get(datetime(2020, 1, 1, tzinfo=timezone.utc), end)
+        if deals is None:
+            raise Mt5Error(f"lecture de l'historique impossible : {self.mt5.last_error()}")
+        groups = defaultdict(list)
+        for d in deals:
+            if d.position_id:
+                groups[d.position_id].append(d)
+        out = []
+        for ticket, ds in groups.items():
+            ins = [d for d in ds if d.entry == self.mt5.DEAL_ENTRY_IN and d.magic == self.magic]
+            outs = [d for d in ds if d.entry in (self.mt5.DEAL_ENTRY_OUT, self.mt5.DEAL_ENTRY_OUT_BY)]
+            lots, closed = sum(d.volume for d in ins), sum(d.volume for d in outs)
+            if not ins or closed < lots - 1e-9:
+                continue
+            last = max(outs, key=lambda d: d.time)
+            out.append({
+                "ticket": ticket, "actif": ins[0].symbol, "id": ins[0].comment, "lots": round(lots, 8),
+                "sens": "achat" if ins[0].type == self.mt5.DEAL_TYPE_BUY else "vente",
+                "entree": sum(d.price * d.volume for d in ins) / lots,
+                "sortie": sum(d.price * d.volume for d in outs) / closed,
+                "ouvert": self._utc(min(d.time for d in ins)), "ferme": self._utc(last.time),
+                "pnl": round(sum(d.profit + d.commission + d.swap + d.fee for d in ds), 2),
+                "cause": {self.mt5.DEAL_REASON_SL: "stop", self.mt5.DEAL_REASON_TP: "objectif",
+                          self.mt5.DEAL_REASON_SO: "marge", self.mt5.DEAL_REASON_EXPERT: "moteur"}.get(last.reason, "manuel"),
+            })  # fmt: skip
+        return sorted(out, key=lambda t: t["ferme"], reverse=True)
 
     # --- ordres -------------------------------------------------------------------------------
     def _account_refusal(self) -> str:

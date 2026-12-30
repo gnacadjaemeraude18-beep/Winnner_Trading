@@ -382,7 +382,7 @@ CA : délai configurable ; reprise uniquement après confirmation de la réconci
 
 ### Dashboard : maquette de référence
 
-Le propriétaire a fourni une maquette : [docs/maquettes/dashboard.html](maquettes/dashboard.html) (prototype statique, données fictives, à ouvrir dans un navigateur). Elle sert de référence pour US-13.8 à US-13.10 : thème sombre, trois onglets (Vue d'ensemble, Journal, Paramètres), solde en en-tête, quatre indicateurs du jour, trades du jour, journal filtrable par période, date et actif, réglage du risque, tiroir « raison de l'IA ». Écarts à traiter avant de la construire :
+Le propriétaire a fourni une maquette : [docs/maquettes/dashboard.html](maquettes/dashboard.html) (prototype statique, données fictives, à ouvrir dans un navigateur). Elle sert de référence pour US-13.8 à US-13.10 : thème sombre, trois onglets (Vue d'ensemble, Journal, Paramètres), solde en en-tête, quatre indicateurs du jour, trades du jour, journal filtrable par période, date et actif, réglage du risque, tiroir « raison de l'IA ». Première version locale construite : [tableau-de-bord.md](tableau-de-bord.md) (sur le PC, sans 2FA car non accessible depuis le réseau). Écarts relevés avec la maquette :
 
 - **Mode visible** : la maquette affiche « Live » et « Compte MT5 réel » en dur. Le vrai écran doit afficher le mode (paper par défaut, réel seulement avec confirmation explicite, US-0.3).
 - **Surveillance IA** : afficher pour chaque position l'heure du dernier examen et l'état du chien de garde (critère de US-13.8, absent de la maquette).

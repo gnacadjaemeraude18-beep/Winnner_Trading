@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
+from collections.abc import Callable
 
 from ..costs import CostModel
 from ..data import Candle
@@ -40,12 +41,26 @@ def run_replay(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.
     }  # fmt: skip
 
 
-def run_loop(engine: LiveEngine, poll_seconds: int = 30, max_iterations: int | None = None) -> None:
-    """Interroge le broker ; agit une fois par nouvelle bougie terminée. Ctrl+C pour arrêter."""
+TICK_SECONDS = 2
+
+
+def run_loop(engine: LiveEngine, poll_seconds: int = 30, max_iterations: int | None = None,
+             on_tick: Callable[[], None] | None = None) -> None:  # fmt: skip
+    """Interroge le broker ; agit une fois par nouvelle bougie terminée. Ctrl+C pour arrêter.
+
+    `on_tick` (tableau de bord) est appelé toutes les 2 s. Un fichier KILL interrompt l'attente."""
+    on_tick = on_tick or (lambda: None)
+    on_tick()  # réglages enregistrés appliqués avant la première décision
     n = 0
     while max_iterations is None or n < max_iterations:
         outcome = engine.step()
         if outcome == "arret":
             return
         n += 1
-        time.sleep(poll_seconds)
+        on_tick()
+        end = time.monotonic() + poll_seconds
+        while (left := end - time.monotonic()) > 0:
+            time.sleep(min(TICK_SECONDS, left))
+            on_tick()
+            if outcome != "arret_incomplet" and engine.kill_requested():
+                break

@@ -90,10 +90,13 @@ class LiveEngine:
         self.week_start: tuple[str, float] | None = None
         self.peak = 0.0
         self.running = True  # Stop IA (US-13.9) : False = plus aucune nouvelle position
+        self._kill_reported: int | None = None  # nombre de positions encore ouvertes au dernier essai
 
     # --- une bougie terminée -------------------------------------------------------------------
     def step(self) -> str:
         """Retourne ce qui s'est passé : 'rien', 'nouvelle_bougie', 'ouverture', 'fermeture', 'arret'..."""
+        if self.kill_requested():
+            return self._emergency()  # à chaque passage, sans attendre la prochaine bougie
         candles = self.broker.candles(self.cfg.symbol, self.cfg.history_needed + 50)
         if not candles:
             return "pas_de_donnees"
@@ -106,12 +109,6 @@ class LiveEngine:
         self._track_account(bar, acct.equity)
         positions = self.broker.positions(self.cfg.symbol)
 
-        if self.kill_file and self.kill_file.exists():
-            for p in positions:
-                self.broker.close(p.ticket, f"kill-{p.ticket}-{bar.time:%Y%m%d%H}")
-            self.running = False
-            self.journal.write("arret_urgence", positions_fermees=len(positions))
-            return "arret"
         if len(candles) < self.cfg.history_needed:
             self.journal.write("historique_insuffisant", disponibles=len(candles))
             return "nouvelle_bougie"
@@ -130,6 +127,29 @@ class LiveEngine:
         if not above or not self.running or not self.guard.allowed(self.bar_count):
             return "nouvelle_bougie"
         return self._open(bar, a, acct.equity)
+
+    # --- arrêt d'urgence -----------------------------------------------------------------------
+    def kill_requested(self) -> bool:
+        return bool(self.kill_file and self.kill_file.exists())
+
+    def _emergency(self) -> str:
+        """Ferme tout. 'arret' seulement si chaque fermeture est acceptée, sinon on réessaie au prochain passage."""
+        self.running = False
+        try:
+            if hasattr(self.broker, "all_positions"):
+                self.broker.all_positions(self.cfg.symbol)  # lève une erreur si la lecture est impossible
+            positions = self.broker.positions(self.cfg.symbol)
+            results = [self.broker.close(p.ticket, f"kill-{p.ticket}-{datetime.now():%Y%m%d%H%M%S}") for p in positions]
+            failed = [r.reason for r in results if r.status == "rejected"]
+        except Exception as exc:  # noqa: BLE001 - rester en vie pour réessayer de fermer
+            positions, failed = [], [f"{type(exc).__name__}: {exc}"]
+        if not failed:
+            self.journal.write("arret_urgence", positions_fermees=len(positions))
+            return "arret"
+        if self._kill_reported != len(failed):
+            self._kill_reported = len(failed)
+            self.journal.write("arret_urgence_incomplet", raison="; ".join(failed))
+        return "arret_incomplet"
 
     # --- ouverture -----------------------------------------------------------------------------
     def _open(self, bar: Candle, a: float, equity: float) -> str:
