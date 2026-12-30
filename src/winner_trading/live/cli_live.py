@@ -16,6 +16,8 @@ def run(argv: list[str]) -> int:
     p.add_argument("--equity", type=float, default=10_000.0, help="capital de départ (replay)")
     p.add_argument("--journal", default="journal/live.jsonl")
     p.add_argument("--poll", type=int, default=30, help="secondes entre deux vérifications (mt5)")
+    p.add_argument("--test-unique", action="store_true",
+                   help="compte démo : ouvrir 0,01 lot avec stop, resserrer le stop, fermer, puis quitter")  # fmt: skip
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -27,6 +29,9 @@ def run(argv: list[str]) -> int:
         cfg = EngineConfig(symbol=a.symbol, risk_per_trade=a.risk, risk_cap=a.risk_cap)
     except ValueError as exc:
         print(f"Configuration refusée : {exc}")
+        return 2
+    if a.test_unique and a.broker != "mt5":
+        print("--test-unique ne fonctionne qu'avec --broker mt5")
         return 2
     if a.broker == "replay":
         if not a.data:
@@ -46,6 +51,12 @@ def run(argv: list[str]) -> int:
     except Mt5Error as exc:
         print(f"Impossible de démarrer : {exc}")
         return 1
+    if a.test_unique:
+        from .ordre_unique import run_test_unique
+
+        logging.getLogger().setLevel(logging.WARNING)  # les étapes sont déjà affichées une par une
+        print(f"Compte DÉMO connecté. Test unique sur {a.symbol}.")
+        return run_test_unique(broker, a.symbol, journal=Journal(a.journal))
     engine = LiveEngine(broker, cfg, journal=Journal(a.journal))
     print(f"Compte DÉMO connecté. Surveillance de {a.symbol}. Créer un fichier nommé KILL pour tout arrêter.")
     try:

@@ -110,6 +110,7 @@ mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard apr
 
 ```
 python -m winner_trading live --broker replay --data XAUUSD_H1.csv      # rejouer l'historique
+python -m winner_trading live --broker mt5 --symbol XAUUSD --test-unique  # ordre test sur la démo, à faire d'abord
 python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # compte DÉMO seulement
 ```
 

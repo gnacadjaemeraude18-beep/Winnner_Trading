@@ -3,9 +3,9 @@
 Ce guide fait tourner le moteur sur un compte **démo** MT5 : vrais prix, faux argent. Le moteur
 **refuse de démarrer sur un compte réel** (vérifié dans le code, aucune option pour le contourner).
 
-> L'adaptateur MT5 (`live/mt5.py`) a été écrit d'après la documentation du paquet Python
-> `MetaTrader5` mais **n'a pas encore été exécuté contre un vrai terminal**. La première séance
-> sert aussi à le valider. Surveiller les premiers ordres à l'écran.
+> **État de la validation :** la lecture du marché a fonctionné sur un compte démo. L'**envoi d'ordres
+> n'a pas encore été essayé** sur un vrai terminal MT5 : il n'est testé qu'avec un broker simulé et un
+> faux module MT5. Faire d'abord le [test unique](#test-unique-valider-lenvoi-dordres).
 
 ## Ce que fait le moteur
 
@@ -26,6 +26,40 @@ Ce guide fait tourner le moteur sur un compte **démo** MT5 : vrais prix, faux a
 5. Lancer : `python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01`
 6. Arrêt d'urgence : créer un fichier nommé `KILL` dans le dossier de lancement. Le moteur ferme
    tout et s'arrête. Ctrl+C arrête le moteur mais laisse les stops en place chez le courtier.
+
+## Test unique : valider l'envoi d'ordres
+
+À faire une fois, avant de laisser tourner le moteur. La commande achète 0,01 lot avec un stop-loss
+1 % sous le prix, remonte le stop, ferme la position, puis quitte. Elle affiche chaque réponse du courtier.
+
+Avant de lancer :
+
+- faire les étapes 1 à 4 ci-dessus et activer le bouton « Algo Trading » de MT5 ;
+- choisir un moment où le marché est ouvert (pas le week-end ni un jour férié) ;
+- n'avoir aucune position ouverte sur ce symbole, ni de fichier `KILL` dans le dossier.
+
+Dans PowerShell, depuis le dossier du projet :
+
+```powershell
+python -m winner_trading live --broker mt5 --symbol XAUUSD --test-unique
+```
+
+Si le courtier utilise un autre nom, remplacer `XAUUSD` (par exemple `GOLD`).
+
+La dernière ligne donne le résultat :
+
+| Message | Que faire |
+|---|---|
+| `TEST RÉUSSI` | Rien : les trois étapes sont confirmées et la position est fermée. |
+| `TEST REFUSÉ` | Aucun ordre n'est parti. Corriger la cause affichée et relancer. |
+| `TEST ÉCHOUÉ` … plus de position ouverte | Noter le code affiché. Rien à fermer. |
+| `TEST ÉCHOUÉ` … `ENCORE OUVERTE` | Fermer la position à la main dans MT5. Le message dit si son stop est en place. |
+| `TEST ÉCHOUÉ` … `ÉTAT INCONNU` | La connexion est perdue : vérifier l'onglet Trading de MT5 et fermer la position. |
+
+Une erreur, Ctrl+C ou un fichier `KILL` pendant le test déclenche la fermeture de la position. Si le
+PC ou Python s'arrête brutalement, rien ne la ferme, mais son stop reste chez le courtier.
+Le compte réel est refusé au démarrage, puis vérifié de nouveau avant chaque ordre.
+Tout est aussi écrit dans `journal/live.jsonl`.
 
 ## Rejouer l'historique (sans MT5)
 
