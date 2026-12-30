@@ -1,5 +1,8 @@
 # Architecture
 
+> **Répartition des machines modifiée (30 déc. 2026)** : seul le cerveau de l'IA va dans le cloud ; la règle, le risque, MT5 et le
+> tableau de bord restent sur le PC de l'utilisateur. Voir [cloud-et-pc.md](cloud-et-pc.md), qui prévaut sur ce document.
+
 Le système est **hybride** : un **bot à règles** et une **IA maison** travaillent ensemble. *Mise à jour déc. 2026 : l'IA est notre propre modèle entraîné sur nos données, sans aucune IA externe ; les mentions « LLM » ci-dessous et dans les schémas désignent ce rôle d'avis.* Le bot apporte la discipline, l'IA apporte la lecture du contexte. Un moteur de risque indépendant a toujours le dernier mot.
 
 ![Architecture hybride bot + IA](architecture.png)

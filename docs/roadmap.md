@@ -20,6 +20,8 @@
 - [x] Contrat d'avis : contexte daté, avis structuré, budget, rejeu (aucune IA externe n'est utilisée)
 - [x] Modèle maison (LightGBM) : walk-forward, direction mesurée sans avantage, prévision d'amplitude
 - [x] Moteur en direct : règle de tendance, stop-loss obligatoire, risque choisi, journal, replay, adaptateur MT5 démo
+- [x] Cerveau séparé du PC : service signé, conseiller distant, repli sur la règle seule ([détails](cloud-et-pc.md))
+- [ ] Cerveau mis en ligne chez un hébergeur
 - [ ] Test sur compte démo MT5 : validation de l'adaptateur et 4 semaines minimum
 - [ ] Agent IA évalué hors échantillon sur de vraies données
 - [x] Règles de sortie : priorité, sorties IA avec seuil, anti-bascule, durée maximale

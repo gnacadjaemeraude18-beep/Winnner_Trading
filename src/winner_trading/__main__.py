@@ -30,6 +30,12 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         return run_compare(argv[1:])
+    if argv and argv[0] == "brain":
+        from .brain.server import run as run_brain
+
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        return run_brain(argv[1:])
     setup_logging()
     logger = logging.getLogger("winner_trading")
     try:

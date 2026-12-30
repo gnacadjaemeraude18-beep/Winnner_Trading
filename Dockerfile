@@ -19,6 +19,17 @@ RUN pip install -r requirements-dev.lock
 COPY tests ./tests
 CMD ["pytest", "-q"]
 
+# Cerveau de l'IA (cloud) : docker build --target brain -t winner-trading-brain .
+# Le modèle est monté dans /app/models et le secret fourni à l'exécution, jamais copiés dans l'image.
+FROM base AS brain
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY requirements-ml.txt ./
+RUN pip install -r requirements-ml.txt
+RUN useradd --create-home --uid 10001 brain
+USER brain
+EXPOSE 8080
+CMD ["python", "-m", "winner_trading", "brain", "--model", "models/amplitude.json", "--host", "0.0.0.0"]
+
 FROM base AS runtime
 # Pas de root dans le conteneur ; la configuration est montée à l'exécution, jamais copiée dans l'image.
 RUN useradd --create-home --uid 10001 trader

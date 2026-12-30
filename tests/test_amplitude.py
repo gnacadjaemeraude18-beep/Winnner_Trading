@@ -100,3 +100,25 @@ def test_comparaison_le_futur_ne_change_pas_le_reglage(monkeypatch):
     s = cmp.summarize([a])
     assert set(s) == {"règle", "IA réglée", "IA fixe"} and s["règle"]["ci"] is None
     assert len(a.results["règle"]["returns"]) == 1500
+
+
+def test_le_modele_donne_le_meme_avis_a_travers_le_cerveau_distant(trained):
+    import threading
+
+    from winner_trading.brain.client import RemoteAdvisor
+    from winner_trading.brain.server import BrainServer
+
+    cs, _, _, model, ref = trained
+    m = AmplitudeModel(model.booster, model.columns, model.horizon, model.trained_until,
+                       Policy(float(np.quantile(ref, 0.5)), float(np.quantile(ref, 0.8))))  # fmt: skip
+    server = BrainServer(("127.0.0.1", 0), m, "s" * 40)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        remote = RemoteAdvisor(f"http://127.0.0.1:{server.server_address[1]}", "s" * 40, timeout=30)
+        windows = [cs[i - 255 : i] for i in range(4100, 4124)]
+        local = [m.advise(w) for w in windows]
+        assert [remote.advise(w) for w in windows] == local
+        assert len({(a.factor, a.block) for a in local}) > 1  # le test compare bien des avis différents
+    finally:
+        server.shutdown()
+        server.server_close()

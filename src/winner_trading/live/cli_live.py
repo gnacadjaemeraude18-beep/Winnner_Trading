@@ -23,6 +23,27 @@ def load_advisor(path: str | None):
     return model
 
 
+def connect_brain(url: str, timeout: float):
+    """Cerveau distant. Une adresse ou un secret invalide lève ValueError ; une panne n'empêche pas de
+    démarrer : le moteur suit la règle seule et rappelle le cerveau à la prochaine entrée."""
+    from ..brain.client import BrainUnavailable, RemoteAdvisor
+    from ..brain.wire import SECRET_NAME
+    from ..secrets import MissingSecretError, get_secret
+
+    try:
+        advisor = RemoteAdvisor(url, get_secret(SECRET_NAME).reveal(), timeout)
+    except MissingSecretError as exc:
+        raise ValueError(str(exc)) from exc
+    try:
+        info = advisor.status()
+    except BrainUnavailable as exc:
+        print(f"IA : cerveau distant injoignable pour l'instant ({exc}), règle seule en attendant.")
+        return advisor
+    effet = "politique neutre, aucun effet" if info.get("neutre") else "peut réduire ou bloquer une entrée"
+    print(f"IA : cerveau distant connecté, modèle appris jusqu'au {info.get('appris_jusqu_au')} ({effet}).")
+    return advisor
+
+
 def run(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="winner_trading live", description=__doc__)
     p.add_argument("--broker", choices=("replay", "mt5"), required=True)
@@ -33,7 +54,10 @@ def run(argv: list[str]) -> int:
     p.add_argument("--equity", type=float, default=10_000.0, help="capital de départ (replay)")
     p.add_argument("--journal", default="journal/live.jsonl")
     p.add_argument("--poll", type=int, default=30, help="secondes entre deux vérifications (mt5)")
-    p.add_argument("--ai-model", help="modèle d'amplitude (JSON) ; absent = règle seule")
+    ai = p.add_mutually_exclusive_group()
+    ai.add_argument("--ai-model", help="modèle d'amplitude (JSON) sur cette machine ; absent = règle seule")
+    ai.add_argument("--ai-url", help="adresse HTTPS du cerveau distant (secret : BRIDGE_SHARED_SECRET)")
+    p.add_argument("--ai-timeout", type=float, default=5.0, help="secondes d'attente maximales du cerveau distant")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -46,7 +70,11 @@ def run(argv: list[str]) -> int:
     except ValueError as exc:
         print(f"Configuration refusée : {exc}")
         return 2
-    advisor = load_advisor(a.ai_model)
+    try:
+        advisor = connect_brain(a.ai_url, a.ai_timeout) if a.ai_url else load_advisor(a.ai_model)
+    except ValueError as exc:
+        print(f"Configuration refusée : {exc}")
+        return 2
     if a.broker == "replay":
         if not a.data:
             print("--data est obligatoire en replay")

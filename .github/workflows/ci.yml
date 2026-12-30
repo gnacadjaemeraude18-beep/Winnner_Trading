@@ -67,3 +67,7 @@ jobs:
           docker build -t winner-trading .
           mkdir -p cfg && sed 's/^mode:.*/mode: paper/' config/config.paper.example.yaml > cfg/config.paper.yaml
           docker run --rm -v "$PWD/cfg:/app/config" winner-trading
+      - name: Image du cerveau (IA)
+        run: |
+          docker build --target brain -t winner-trading-brain .
+          docker run --rm winner-trading-brain python -c "import lightgbm, winner_trading.ml.amplitude"

@@ -32,6 +32,7 @@ src/winner_trading/
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Contrat d'avis : contexte, avis structuré, budget et rejeu (aucun fournisseur externe)
 ├── ml/                 # Modèle maison : indicateurs, entraînement walk-forward, prévision de volatilité
+├── brain/              # Cerveau séparé : service cloud de l'IA et liaison signée avec le PC
 ├── live/               # Moteur en direct : règle, risque, avis de l'IA (facultatif), supervision, journal, broker simulé et MT5 (démo)
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
@@ -121,6 +122,11 @@ python -m winner_trading live --broker replay --data XAUUSD_H1.csv --ai-model mo
 nuit). Pour chaque année de test, le modèle apprend sur les années antérieures et se règle sur la précédente.
 Seul `compare-ai` mesure l'IA : un replay avec un modèle qui a appris sur les mêmes bougies est trop optimiste.
 Les heures du fichier d'entraînement doivent être celles du serveur MT5, comme en direct.
+
+### L'IA dans le cloud, MT5 sur le PC
+
+`python -m winner_trading brain --model models/amplitude.json` sert le modèle ; sur le PC, `live --ai-url https://...`
+l'utilise à distance. Si le cloud ne répond pas, la règle décide seule. Voir [docs/cloud-et-pc.md](docs/cloud-et-pc.md).
 
 ## Tester sur un compte démo MT5
 
