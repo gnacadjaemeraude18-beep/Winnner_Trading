@@ -32,9 +32,9 @@ class SpyBroker(SimBroker):
         return super().send_order(req)
 
 
-def orders(advisor, cs=None, journal=None):
+def orders(advisor, cs=None, journal=None, applies=True):
     broker = SpyBroker(50_000.0)
-    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=advisor, journal=journal)
+    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=advisor, journal=journal, ai_applies=applies)
     for c in cs or candles(320):
         broker.feed(c)
         engine.step()
@@ -67,14 +67,25 @@ def test_erreur_ou_avis_invalide_revient_a_la_regle_seule(bad, tmp_path):
     assert "ia_indisponible" in events
 
 
-def test_reduction_sous_le_lot_minimum_n_envoie_rien():
-    assert orders(Fake(Advice(0.0001)))[0] == []
+def test_reduire_ne_revient_jamais_a_bloquer():
+    assert orders(Fake(Advice(0.0001)))[0][0].lots == 0.01
+
+
+@pytest.mark.parametrize("advice", [Advice(block=True), Advice(0.5)])
+def test_par_defaut_l_avis_est_note_et_l_ordre_part_inchange(advice, tmp_path):
+    path = tmp_path / "j.jsonl"
+    got, _ = orders(Fake(advice), journal=Journal(path), applies=False)
+    assert got == orders(None)[0] != []
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    [avis] = [x for x in lines if x["evenement"] == "ia_avis"]
+    assert avis["applique"] is False and (avis["bloque"], avis["facteur"]) == (advice.block, advice.factor)
+    assert LiveEngine(SimBroker(), kill_file=None).ai_applies is False
 
 
 def test_l_ia_ne_contourne_pas_un_refus_du_moteur_de_risque():
     ai = Fake(Advice(0.5))
     broker = SpyBroker(50_000.0)
-    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=ai)
+    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=ai, ai_applies=True)
     engine.peak = 100_000.0  # repli de 50 % : entrées interdites
     for c in candles(320):
         broker.feed(c)
@@ -84,7 +95,7 @@ def test_l_ia_ne_contourne_pas_un_refus_du_moteur_de_risque():
 
 def test_un_blocage_de_l_ia_n_empeche_pas_l_arret_sur_perte():
     broker = SpyBroker(50_000.0)
-    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=Fake(Advice(block=True)))
+    engine = LiveEngine(broker, EngineConfig(), kill_file=None, advisor=Fake(Advice(block=True)), ai_applies=True)
     engine.peak = 100_000.0
     for c in candles(320):
         broker.feed(c)

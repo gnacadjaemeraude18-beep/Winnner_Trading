@@ -109,8 +109,9 @@ mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard apr
 ### L'IA dans le moteur en direct
 
 Le modèle d'amplitude peut donner un avis à chaque entrée : laisser la taille prévue, la réduire de moitié ou
-bloquer l'entrée. Il ne choisit ni le sens ni le stop, passe après le moteur de risque et ne peut pas
-augmenter une taille. Il est **désactivé par défaut** ; sans modèle, ou en cas d'erreur, la règle décide seule.
+bloquer l'entrée. **Par défaut cet avis est seulement noté dans le journal : tous les ordres de la règle partent.**
+Il n'est appliqué qu'avec `--ai-apply` (une réduction garde toujours au moins le lot minimum). Il ne choisit ni le sens ni le stop, passe après le moteur de risque et ne peut pas
+augmenter une taille. Sans `--ai-model`, il est désactivé ; sans modèle, ou en cas d'erreur, la règle décide seule.
 
 ```
 python -m winner_trading compare-ai --data XAUUSD_H1.csv --save models/amplitude.json

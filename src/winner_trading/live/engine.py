@@ -5,7 +5,8 @@ moyenne mobile des 200 dernières bougies, sortir quand il repasse dessous. Long
 
 Garde-fous, dans cet ordre : stop-loss obligatoire sur chaque ordre, taille déduite du risque choisi,
 moteur de risque (droit de veto), arrêt d'urgence (fichier KILL), pas de levier par défaut.
-L'IA maison (facultative, `advisor`) peut seulement réduire la taille d'une entrée ou la bloquer.
+L'IA maison (facultative, `advisor`) note son avis dans le journal sans rien changer aux ordres. Avec
+`ai_applies=True` seulement, elle peut réduire la taille d'une entrée ou la bloquer.
 Chaque décision est écrite dans un journal JSONL.
 """
 
@@ -79,9 +80,11 @@ class LiveEngine:
         journal: Journal | None = None,
         kill_file: str | Path | None = "KILL",
         advisor: EntryAdvisor | None = None,  # None = règle seule
+        ai_applies: bool = False,  # False = observation : l'avis est noté, l'ordre part inchangé
     ):
         self.broker = broker
         self.advisor = advisor
+        self.ai_applies = ai_applies
         self.cfg = cfg or EngineConfig()
         self.instrument = instrument or Instrument(name=self.cfg.symbol)
         self.risk = RiskEngine(limits or RiskLimits(max_risk_per_trade=self.cfg.risk_cap, max_exposure=self.cfg.max_exposure))
@@ -150,8 +153,9 @@ class LiveEngine:
         except Exception as exc:  # noqa: BLE001 - l'IA ne doit jamais arrêter le moteur
             self.journal.write("ia_indisponible", raison=f"{type(exc).__name__}: {exc}", repli="règle seule")
             return Advice()
-        self.journal.write("ia_avis", facteur=adv.factor, bloque=adv.block, raison=adv.reason)
-        return adv
+        self.journal.write("ia_avis", facteur=adv.factor, bloque=adv.block, raison=adv.reason,
+                           applique=self.ai_applies)  # fmt: skip
+        return adv if self.ai_applies else Advice()
 
     def _open(self, candles: list[Candle], a: float, equity: float) -> str:
         bar = candles[-1]
@@ -176,10 +180,8 @@ class LiveEngine:
             self.journal.write("entree_bloquee_ia", raison=advice.reason)
             return "nouvelle_bougie"
         if advice.factor < 1:
-            lots = self.instrument.round_lots(lots * advice.factor)
-            if lots < self.instrument.min_lot:
-                self.journal.write("ordre_refuse", raison="taille réduite par l'IA sous le lot minimum", lots=lots)
-                return "nouvelle_bougie"
+            # au moins le lot minimum : réduire ne doit jamais revenir à bloquer
+            lots = max(self.instrument.min_lot, self.instrument.round_lots(lots * advice.factor))
         req = OrderRequest(f"open-{self.cfg.symbol}-{bar.time:%Y%m%d%H%M}", self.cfg.symbol, "buy", lots, round(stop, 2))
         res = self.broker.send_order(req)
         self.journal.write("ordre", demande=req, resultat=res)

@@ -18,7 +18,7 @@ def load_advisor(path: str | None):
     except Exception as exc:  # noqa: BLE001 - fichier absent ou abîmé, dépendances ML manquantes : le moteur tourne quand même
         print(f"IA : modèle inutilisable ({type(exc).__name__}: {exc}), règle seule.")
         return None
-    effet = "politique neutre, aucun effet" if model.policy.neutral else "peut réduire ou bloquer une entrée"
+    effet = "politique neutre" if model.policy.neutral else "avis : laisser, réduire ou bloquer"
     print(f"IA : modèle appris jusqu'au {model.trained_until} ({effet}).")
     return model
 
@@ -34,6 +34,8 @@ def run(argv: list[str]) -> int:
     p.add_argument("--journal", default="journal/live.jsonl")
     p.add_argument("--poll", type=int, default=30, help="secondes entre deux vérifications (mt5)")
     p.add_argument("--ai-model", help="modèle d'amplitude (JSON) ; absent = règle seule")
+    p.add_argument("--ai-apply", action="store_true",
+                   help="laisse l'IA réduire ou bloquer une entrée ; sinon son avis est seulement noté")  # fmt: skip
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -47,13 +49,15 @@ def run(argv: list[str]) -> int:
         print(f"Configuration refusée : {exc}")
         return 2
     advisor = load_advisor(a.ai_model)
+    if advisor:
+        print("IA : " + ("ses avis sont appliqués." if a.ai_apply else "observation, aucun ordre n'est bloqué ni réduit."))
     if a.broker == "replay":
         if not a.data:
             print("--data est obligatoire en replay")
             return 2
         logging.getLogger().setLevel(logging.WARNING)
         candles, _ = dedupe_sorted(load_csv(a.data))
-        r = run_replay(candles, cfg, a.equity, advisor=advisor)
+        r = run_replay(candles, cfg, a.equity, advisor=advisor, ai_applies=a.ai_apply)
         print(f"Capital final {r['final_equity']:.0f} (départ {a.equity:.0f}) | trades {r['trades']} | "
               f"réussite {r['win_rate']:.0%} | pire repli {r['max_drawdown']:.1%}")  # fmt: skip
         print("Rendement par année : " + ", ".join(f"{y} {v:+.1%}" for y, v in r["yearly_return"].items()))
@@ -65,7 +69,7 @@ def run(argv: list[str]) -> int:
     except Mt5Error as exc:
         print(f"Impossible de démarrer : {exc}")
         return 1
-    engine = LiveEngine(broker, cfg, journal=Journal(a.journal), advisor=advisor)
+    engine = LiveEngine(broker, cfg, journal=Journal(a.journal), advisor=advisor, ai_applies=a.ai_apply)
     print(f"Compte DÉMO connecté. Surveillance de {a.symbol}. Créer un fichier nommé KILL pour tout arrêter.")
     try:
         run_loop(engine, a.poll)

@@ -37,9 +37,10 @@ Même moteur, broker simulé (spread et glissement inclus).
 
 Par défaut, la règle décide seule. Pour ajouter l'avis du modèle d'amplitude :
 `pip install -r requirements-ml.txt`, créer le modèle avec `compare-ai --save` (voir le README), puis ajouter
-`--ai-model models/amplitude.json` à la commande. L'IA peut réduire ou bloquer une entrée, jamais toucher au
-stop ni dépasser les limites de risque. Dans le journal : `ia_avis`, `entree_bloquee_ia` et `ia_indisponible`
-(retour à la règle seule). À n'activer que si `compare-ai` montre un gain.
+`--ai-model models/amplitude.json` à la commande. L'IA note alors son avis sans bloquer aucun ordre. Pour
+qu'elle puisse réduire ou bloquer une entrée, ajouter aussi `--ai-apply` ; elle ne peut jamais toucher au stop
+ni dépasser les limites de risque. Dans le journal : `ia_avis`, `entree_bloquee_ia` et `ia_indisponible`
+(retour à la règle seule). N'utiliser `--ai-apply` que si `compare-ai` montre un gain.
 
 ## Critères avant d'aller plus loin (US-8.4)
 

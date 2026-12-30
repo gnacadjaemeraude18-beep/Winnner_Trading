@@ -12,12 +12,14 @@ from .sim import SimBroker
 
 
 def run_replay(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.0, costs: CostModel | None = None,
-               journal_path: str | None = None, limits=None, advisor=None, warmup: int = 0) -> dict:  # fmt: skip
+               journal_path: str | None = None, limits=None, advisor=None, warmup: int = 0,
+               ai_applies: bool = False) -> dict:  # fmt: skip
     """Rejoue l'historique bougie par bougie avec le même moteur que le compte démo.
 
     Les `warmup` premières bougies donnent seulement l'historique : aucune décision, hors du bilan."""
     broker = SimBroker(equity, costs)
-    engine = LiveEngine(broker, cfg, journal=Journal(journal_path), limits=limits, kill_file=None, advisor=advisor)
+    engine = LiveEngine(broker, cfg, journal=Journal(journal_path), limits=limits, kill_file=None, advisor=advisor,
+                        ai_applies=ai_applies)  # fmt: skip
     curve: list[tuple[int, float]] = []
     halted_at = None
     for c in candles[:warmup]:

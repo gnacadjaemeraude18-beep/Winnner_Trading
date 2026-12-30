@@ -95,7 +95,7 @@ def _player(candles, scores, cfg, equity, costs):
     def play(lo: int, hi: int, policy: Policy | None) -> dict:
         lo0 = max(0, lo - WARMUP)
         adv = None if policy is None else ScoredAdvisor(scores, policy)
-        r = run_replay(candles[lo0:hi], cfg, equity, costs, advisor=adv, warmup=lo - lo0)
+        r = run_replay(candles[lo0:hi], cfg, equity, costs, advisor=adv, warmup=lo - lo0, ai_applies=True)
         r["returns"] = returns(r["equity"], equity)
         return r
 
