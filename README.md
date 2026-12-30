@@ -121,6 +121,7 @@ python -m winner_trading live --broker replay --data XAUUSD_H1.csv --ai-model mo
 `compare-ai` rejoue le moteur avec et sans IA, frais inclus (spread, glissement, commission ; pas les frais de
 nuit). Pour chaque année de test, le modèle apprend sur les années antérieures et se règle sur la précédente.
 Seul `compare-ai` mesure l'IA : un replay avec un modèle qui a appris sur les mêmes bougies est trop optimiste.
+**Résultat sur 2006-2026 : l'IA n'améliore pas le moteur**, voir [docs/comparaison-ia.md](docs/comparaison-ia.md).
 Les heures du fichier d'entraînement doivent être celles du serveur MT5, comme en direct.
 
 ## Tester sur un compte démo MT5

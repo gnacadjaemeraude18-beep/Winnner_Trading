@@ -13,7 +13,9 @@ import argparse
 import itertools
 import math
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from multiprocessing import get_context
 
 import numpy as np
 
@@ -113,28 +115,30 @@ def fit_and_tune(candles, df, feats, train_end: int, tune_end: int, cfg, equity,
     return model, ref, q, play
 
 
-def compare(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.0, costs: CostModel | None = None,
-            first_test_year: int = 0) -> list[Fold]:  # fmt: skip
+def _fold(candles, cfg, equity, costs, y: int, cal0: int, lo: int, hi: int) -> Fold:
     from ..ml.amplitude import candles_to_frame
     from ..ml.features import make_features
 
+    candles = candles[:hi]  # rien de ce qui suit l'année de test n'est transmis
     df = candles_to_frame(candles)
-    feats = make_features(df)
-    years = df["time"].dt.year.to_numpy()
-    folds = []
+    model, ref, q, play = fit_and_tune(candles, df, make_features(df), cal0, lo, cfg, equity, costs)
+    policies = {"règle": None, "IA réglée": model.policy, "IA fixe": make_policy(ref, *FIXED)}
+    return Fold(y, q, {name: play(lo, hi, pol) for name, pol in policies.items()})
+
+
+def compare(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.0, costs: CostModel | None = None,
+            first_test_year: int = 0, jobs: int = 1) -> list[Fold]:  # fmt: skip
+    years = np.array([c.time.year for c in candles])
+    tasks = []
     for y in sorted(set(years.tolist())):
-        test = np.where(years == y)[0]
-        cal = np.where(years == y - 1)[0]
+        test, cal = np.where(years == y)[0], np.where(years == y - 1)[0]
         if y < first_test_year or len(test) < MIN_TEST or len(cal) < MIN_TEST or cal[0] < MIN_TRAIN:
             continue
-        lo, hi = int(test[0]), int(test[-1]) + 1
-        model, ref, q, play = fit_and_tune(candles, df, feats, int(cal[0]), lo, cfg, equity, costs)
-        folds.append(Fold(y, q, {
-            "règle": play(lo, hi, None),
-            "IA réglée": play(lo, hi, model.policy),
-            "IA fixe": play(lo, hi, make_policy(ref, *FIXED)),
-        }))  # fmt: skip
-    return folds
+        tasks.append((candles, cfg, equity, costs, y, int(cal[0]), int(test[0]), int(test[-1]) + 1))
+    if jobs <= 1:
+        return [_fold(*t) for t in tasks]
+    with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
+        return list(pool.map(_fold, *zip(*tasks, strict=True))) if tasks else []
 
 
 def summarize(folds: list[Fold]) -> dict[str, dict]:
@@ -167,6 +171,7 @@ def run(argv: list[str]) -> int:
     p.add_argument("--slippage", type=float, default=CostModel.slippage, help="USD par once")
     p.add_argument("--commission", type=float, default=CostModel.commission_per_lot, help="USD par lot et par côté")
     p.add_argument("--first-test-year", type=int, default=0)
+    p.add_argument("--jobs", type=int, default=1, help="années calculées en parallèle")
     p.add_argument("--save", help="entraîne aussi le modèle final (12 derniers mois = réglage) et l'écrit ici")
     a = p.parse_args(argv)
     try:
@@ -178,7 +183,7 @@ def run(argv: list[str]) -> int:
     candles, _ = dedupe_sorted(load_csv(a.data))
     cfg = EngineConfig(risk_per_trade=a.risk)
     costs = CostModel(a.spread, a.commission, a.slippage)
-    folds = compare(candles, cfg, a.equity, costs, a.first_test_year)
+    folds = compare(candles, cfg, a.equity, costs, a.first_test_year, a.jobs)
     if not folds:
         print("Historique trop court : il faut environ 18 mois d'apprentissage, une année de réglage et une de test.")
         return 2
