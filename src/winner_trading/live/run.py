@@ -12,15 +12,24 @@ from .sim import SimBroker
 
 
 def run_replay(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.0, costs: CostModel | None = None,
-               journal_path: str | None = None, limits=None) -> dict:  # fmt: skip
-    """Rejoue l'historique bougie par bougie avec le même moteur que le compte démo."""
+               journal_path: str | None = None, limits=None, advisor=None, warmup: int = 0,
+               ai_applies: bool = False) -> dict:  # fmt: skip
+    """Rejoue l'historique bougie par bougie avec le même moteur que le compte démo.
+
+    Les `warmup` premières bougies donnent seulement l'historique : aucune décision, hors du bilan."""
     broker = SimBroker(equity, costs)
-    engine = LiveEngine(broker, cfg, journal=Journal(journal_path), limits=limits, kill_file=None)
+    engine = LiveEngine(broker, cfg, journal=Journal(journal_path), limits=limits, kill_file=None, advisor=advisor,
+                        ai_applies=ai_applies)  # fmt: skip
     curve: list[tuple[int, float]] = []
-    for c in candles:
+    halted_at = None
+    for c in candles[:warmup]:
+        broker.feed(c)
+    for c in candles[warmup:]:
         broker.feed(c)
         engine.step()
         curve.append((c.time.year, broker.account().equity))
+        if halted_at is None and engine.risk.halted:
+            halted_at = c.time
     peak, max_dd = equity, 0.0
     for _, e in curve:
         peak = max(peak, e)
@@ -37,6 +46,7 @@ def run_replay(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.
         "final_equity": curve[-1][1] if curve else equity, "trades": len(broker.closed),
         "win_rate": len(wins) / len(broker.closed) if broker.closed else 0.0,
         "max_drawdown": max_dd, "yearly_return": yearly, "closed": broker.closed,
+        "equity": [e for _, e in curve], "halted_at": halted_at, "halt_reason": engine.risk.halted,
     }  # fmt: skip
 
 
