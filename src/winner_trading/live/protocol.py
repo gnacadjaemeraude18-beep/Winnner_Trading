@@ -51,6 +51,15 @@ class Account:
     demo: bool
 
 
+@dataclass(frozen=True)
+class Quote:
+    bid: float
+    ask: float
+    digits: int  # décimales du prix
+    min_stop_distance: float  # distance minimale prix-stop imposée par le courtier
+    min_lot: float
+
+
 class Broker(Protocol):
     """Ce que le moteur attend d'un broker. Les bougies renvoyées sont toutes terminées."""
 
@@ -60,3 +69,14 @@ class Broker(Protocol):
     def send_order(self, req: OrderRequest) -> OrderResult: ...
     def modify_stop(self, ticket: int, stop: float) -> bool: ...
     def close(self, ticket: int, client_id: str) -> OrderResult: ...
+
+
+class CheckableBroker(Broker, Protocol):
+    """Ce qu'il faut en plus pour le test unique (`live/ordre_unique.py`)."""
+
+    last_response: str  # dernière réponse brute du courtier
+
+    def quote(self, symbol: str) -> Quote: ...
+    def all_positions(self, symbol: str) -> list[Position]:
+        """Toutes les positions du symbole, même ouvertes à la main. Lève une erreur si la lecture échoue."""
+        ...

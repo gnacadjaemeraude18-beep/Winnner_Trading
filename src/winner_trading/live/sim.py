@@ -6,11 +6,12 @@ from dataclasses import replace
 
 from ..costs import CostModel, Instrument
 from ..data import Candle
-from .protocol import Account, OrderRequest, OrderResult, Position
+from .protocol import Account, OrderRequest, OrderResult, Position, Quote
 
 
 class SimBroker:
     def __init__(self, equity: float = 10_000.0, costs: CostModel | None = None, instrument: Instrument | None = None):
+        self.last_response = ""
         self.cash = equity
         self.peak = equity
         self.costs = costs or CostModel()
@@ -43,6 +44,13 @@ class SimBroker:
     # --- compte -------------------------------------------------------------------------------
     def positions(self, symbol: str) -> list[Position]:
         return [p for p in self._positions.values() if p.symbol == symbol]
+
+    def all_positions(self, symbol: str) -> list[Position]:
+        return self.positions(symbol)
+
+    def quote(self, symbol: str) -> Quote:
+        bid = self._candles[-1].close
+        return Quote(bid, bid + self.costs.spread, 2, 0.0, self.instrument.min_lot)
 
     def account(self) -> Account:
         last = self._candles[-1].close if self._candles else 0.0
