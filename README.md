@@ -32,7 +32,7 @@ src/winner_trading/
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Contrat d'avis : contexte, avis structuré, budget et rejeu (aucun fournisseur externe)
 ├── ml/                 # Modèle maison : indicateurs, entraînement walk-forward, prévision de volatilité
-├── live/               # Moteur en direct : règle, risque, supervision, journal, broker simulé et MT5 (démo)
+├── live/               # Moteur en direct : règle, risque, avis de l'IA (facultatif), supervision, journal, broker simulé et MT5 (démo)
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
@@ -105,6 +105,22 @@ Validation en walk-forward (apprendre sur le passé, tester sur une année jamai
 l'ouverture suivante, coûts réalistes, comparaison au bot et à « acheter toujours ». Résultats
 mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard après coûts (AUC autour de
 0,50) ; l'amplitude est en partie prévisible, surtout grâce à l'heure de la journée.
+
+### L'IA dans le moteur en direct
+
+Le modèle d'amplitude peut donner un avis à chaque entrée : laisser la taille prévue, la réduire de moitié ou
+bloquer l'entrée. Il ne choisit ni le sens ni le stop, passe après le moteur de risque et ne peut pas
+augmenter une taille. Il est **désactivé par défaut** ; sans modèle, ou en cas d'erreur, la règle décide seule.
+
+```
+python -m winner_trading compare-ai --data XAUUSD_H1.csv --save models/amplitude.json
+python -m winner_trading live --broker replay --data XAUUSD_H1.csv --ai-model models/amplitude.json
+```
+
+`compare-ai` rejoue le moteur avec et sans IA, frais inclus (spread, glissement, commission ; pas les frais de
+nuit). Pour chaque année de test, le modèle apprend sur les années antérieures et se règle sur la précédente.
+Seul `compare-ai` mesure l'IA : un replay avec un modèle qui a appris sur les mêmes bougies est trop optimiste.
+Les heures du fichier d'entraînement doivent être celles du serveur MT5, comme en direct.
 
 ## Tester sur un compte démo MT5
 

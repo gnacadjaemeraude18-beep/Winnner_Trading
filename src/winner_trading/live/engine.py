@@ -5,6 +5,7 @@ moyenne mobile des 200 dernières bougies, sortir quand il repasse dessous. Long
 
 Garde-fous, dans cet ordre : stop-loss obligatoire sur chaque ordre, taille déduite du risque choisi,
 moteur de risque (droit de veto), arrêt d'urgence (fichier KILL), pas de levier par défaut.
+L'IA maison (facultative, `advisor`) peut seulement réduire la taille d'une entrée ou la bloquer.
 Chaque décision est écrite dans un journal JSONL.
 """
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +23,7 @@ from ..data import Candle
 from ..exits import ReentryGuard, tighten_stop, trailing_stop
 from ..indicators import atr, sma
 from ..risk import AccountState, Order, RiskEngine, RiskLimits, position_size
+from .ai import Advice, EntryAdvisor
 from .protocol import Broker, OrderRequest
 
 log = logging.getLogger("winner_trading.live")
@@ -75,8 +78,10 @@ class LiveEngine:
         limits: RiskLimits | None = None,
         journal: Journal | None = None,
         kill_file: str | Path | None = "KILL",
+        advisor: EntryAdvisor | None = None,  # None = règle seule
     ):
         self.broker = broker
+        self.advisor = advisor
         self.cfg = cfg or EngineConfig()
         self.instrument = instrument or Instrument(name=self.cfg.symbol)
         self.risk = RiskEngine(limits or RiskLimits(max_risk_per_trade=self.cfg.risk_cap, max_exposure=self.cfg.max_exposure))
@@ -129,10 +134,27 @@ class LiveEngine:
             return self._supervise(positions, bar, a, above)
         if not above or not self.running or not self.guard.allowed(self.bar_count):
             return "nouvelle_bougie"
-        return self._open(bar, a, acct.equity)
+        return self._open(candles, a, acct.equity)
 
     # --- ouverture -----------------------------------------------------------------------------
-    def _open(self, bar: Candle, a: float, equity: float) -> str:
+    def _ask_ai(self, candles: list[Candle]) -> Advice:
+        """Avis de l'IA, ou avis neutre (règle seule) si elle est absente, en erreur ou incohérente."""
+        if self.advisor is None:
+            return Advice()
+        try:
+            adv = self.advisor.advise(candles)
+            factor = float(adv.factor)
+            if not (math.isfinite(factor) and 0 < factor <= 1):
+                raise ValueError(f"facteur hors de ]0 ; 1] : {factor}")
+            adv = Advice(factor, bool(adv.block), str(adv.reason))
+        except Exception as exc:  # noqa: BLE001 - l'IA ne doit jamais arrêter le moteur
+            self.journal.write("ia_indisponible", raison=f"{type(exc).__name__}: {exc}", repli="règle seule")
+            return Advice()
+        self.journal.write("ia_avis", facteur=adv.factor, bloque=adv.block, raison=adv.reason)
+        return adv
+
+    def _open(self, candles: list[Candle], a: float, equity: float) -> str:
+        bar = candles[-1]
         entry = bar.close
         stop = entry - self.cfg.stop_atr * a
         qty = position_size(equity, self.cfg.risk_per_trade, entry, stop)  # onces, sans levier
@@ -147,6 +169,17 @@ class LiveEngine:
         if not verdict.approved:
             self.journal.write("ordre_refuse", raison="; ".join(verdict.reasons))
             return "nouvelle_bougie"
+        # L'IA passe après le moteur de risque : un blocage de sa part ne doit pas empêcher celui-ci de
+        # constater une limite de perte et d'arrêter les entrées.
+        advice = self._ask_ai(candles)
+        if advice.block:
+            self.journal.write("entree_bloquee_ia", raison=advice.reason)
+            return "nouvelle_bougie"
+        if advice.factor < 1:
+            lots = self.instrument.round_lots(lots * advice.factor)
+            if lots < self.instrument.min_lot:
+                self.journal.write("ordre_refuse", raison="taille réduite par l'IA sous le lot minimum", lots=lots)
+                return "nouvelle_bougie"
         req = OrderRequest(f"open-{self.cfg.symbol}-{bar.time:%Y%m%d%H%M}", self.cfg.symbol, "buy", lots, round(stop, 2))
         res = self.broker.send_order(req)
         self.journal.write("ordre", demande=req, resultat=res)

@@ -33,8 +33,21 @@ def _r2(y: np.ndarray, q: np.ndarray) -> float:
     return float(1 - ((y - q) ** 2).sum() / ((y - y.mean()) ** 2).sum())
 
 
-def run_vol_walkforward(df: pd.DataFrame, horizon: int = 4, first_test_year: int = 2022) -> list[VolFold]:
+def fit_lgbm(f: pd.DataFrame, y: pd.Series, tr: np.ndarray, va: np.ndarray):
+    """Entraîne sur `tr`, arrêt précoce sur `va` (rangs de lignes)."""
     import lightgbm as lgb
+
+    model = lgb.LGBMRegressor(
+        learning_rate=0.03, num_leaves=15, min_child_samples=300, feature_fraction=0.7,
+        bagging_fraction=0.7, bagging_freq=1, lambda_l2=10.0, n_estimators=800,
+        random_state=7, verbose=-1, n_jobs=8,
+    )  # fmt: skip
+    model.fit(f.iloc[tr], y.iloc[tr], eval_set=[(f.iloc[va], y.iloc[va])],
+              callbacks=[lgb.early_stopping(50, verbose=False)])  # fmt: skip
+    return model
+
+
+def run_vol_walkforward(df: pd.DataFrame, horizon: int = 4, first_test_year: int = 2022) -> list[VolFold]:
     from scipy.stats import spearmanr
 
     f = make_features(df)
@@ -53,13 +66,7 @@ def run_vol_walkforward(df: pd.DataFrame, horizon: int = 4, first_test_year: int
         tr_all = np.where(ok & (np.arange(len(df)) < te[0] - horizon))[0]
         cut = int(len(tr_all) * 0.8)
         tr, va = tr_all[:cut], tr_all[cut + horizon :]
-        model = lgb.LGBMRegressor(
-            learning_rate=0.03, num_leaves=15, min_child_samples=300, feature_fraction=0.7,
-            bagging_fraction=0.7, bagging_freq=1, lambda_l2=10.0, n_estimators=800,
-            random_state=7, verbose=-1, n_jobs=8,
-        )  # fmt: skip
-        model.fit(f.iloc[tr], y.iloc[tr], eval_set=[(f.iloc[va], y.iloc[va])],
-                  callbacks=[lgb.early_stopping(50, verbose=False)])  # fmt: skip
+        model = fit_lgbm(f, y, tr, va)
         p, yt = model.predict(f.iloc[te]), y.iloc[te].to_numpy()
         log_atr = np.log(f["atr_pct"])
         coef = np.polyfit(log_atr.iloc[tr_all], y.iloc[tr_all], 1)
