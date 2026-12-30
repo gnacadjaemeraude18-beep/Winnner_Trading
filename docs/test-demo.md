@@ -1,7 +1,8 @@
 # Tester sur un compte démo MT5
 
 Ce guide fait tourner le moteur sur un compte **démo** MT5 : vrais prix, faux argent. Le moteur
-**refuse de démarrer sur un compte réel** (vérifié dans le code, aucune option pour le contourner).
+**ne filtre pas le type de compte** : il envoie ses ordres sur le compte connecté dans MT5, démo ou réel.
+Vérifier ce compte avant de lancer. La première ligne affichée indique `Compte DÉMO` ou `Compte RÉEL`.
 
 > **État de la validation :** la lecture du marché a fonctionné sur un compte démo. L'**envoi d'ordres
 > n'a pas encore été essayé** sur un vrai terminal MT5 : il n'est testé qu'avec un broker simulé et un
@@ -58,7 +59,7 @@ La dernière ligne donne le résultat :
 
 Une erreur, Ctrl+C ou un fichier `KILL` pendant le test déclenche la fermeture de la position. Si le
 PC ou Python s'arrête brutalement, rien ne la ferme, mais son stop reste chez le courtier.
-Le compte réel est refusé au démarrage, puis vérifié de nouveau avant chaque ordre.
+Si le terminal change de compte pendant que la commande tourne, plus aucun ordre ne part.
 Tout est aussi écrit dans `journal/live.jsonl`.
 
 ## Rejouer l'historique (sans MT5)
@@ -70,4 +71,4 @@ Même moteur, broker simulé (spread et glissement inclus).
 ## Critères avant d'aller plus loin (US-8.4)
 
 Au moins 4 semaines de démo, au moins 20 trades, repli maximal respecté, aucun incident non résolu,
-et un écart expliqué avec le replay. Pas de compte réel avant.
+et un écart expliqué avec le replay. Ce sont des repères : le propriétaire décide seul du passage en réel.

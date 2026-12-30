@@ -1,7 +1,8 @@
 """Adaptateur MetaTrader 5 (paquet Python `MetaTrader5`, Windows uniquement).
 
-Sécurité : ce broker **refuse de fonctionner sur un compte réel**. Il n'y a volontairement aucune
-option pour l'autoriser tant que le paper et la démo n'ont pas validé les critères de sortie (US-8.4).
+Le type de compte (démo ou réel) n'est pas filtré : c'est le propriétaire qui le choisit, en connectant
+le terminal au compte voulu. Le moteur reste sur ce compte : si le terminal en change, plus aucun ordre
+ne part jusqu'au redémarrage.
 Aucun mot de passe n'est lu ni stocké ici : le terminal MT5 doit déjà être ouvert et connecté.
 
 ATTENTION : la lecture du marché a fonctionné sur un compte démo, mais l'envoi d'ordres n'a pas encore
@@ -46,9 +47,6 @@ class Mt5Broker:
         info = mt5.account_info()
         if info is None:
             raise Mt5Error("Aucun compte connecté dans MT5")
-        if info.trade_mode != mt5.ACCOUNT_TRADE_MODE_DEMO:
-            mt5.shutdown()
-            raise Mt5Error("Compte réel détecté : refus. Ce moteur ne tourne que sur un compte DÉMO.")
         self.login = info.login
         if not mt5.symbol_select(symbol, True):
             raise Mt5Error(f"Symbole {symbol} introuvable chez ce courtier (vérifier le nom exact)")
@@ -103,8 +101,6 @@ class Mt5Broker:
         info = self.mt5.account_info()
         if info is None:
             return "aucun compte connecté dans MT5"
-        if info.trade_mode != self.mt5.ACCOUNT_TRADE_MODE_DEMO:
-            return "compte réel détecté : refus"
         if info.login != self.login:
             return "le compte connecté dans MT5 a changé depuis le démarrage : refus"
         return ""

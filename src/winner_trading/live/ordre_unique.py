@@ -1,4 +1,4 @@
-"""Test unique : valide l'envoi d'ordres sur le compte démo sans attendre un signal.
+"""Test unique : valide l'envoi d'ordres sur le compte connecté sans attendre un signal.
 
 Ouvre 0,01 lot avec un stop-loss, resserre le stop, ferme, et affiche chaque réponse du courtier.
 Quoi qu'il arrive après l'envoi de l'ouverture (refus, erreur, Ctrl+C, fichier KILL), la fermeture est
@@ -83,8 +83,6 @@ class _TestUnique:
     def prepare(self) -> tuple[float, float]:
         if self.kill_file.exists():
             raise _Abandon(f"le fichier {self.kill_file.name} est présent, le supprimer pour lancer le test")
-        if not self.broker.account().demo:
-            raise _Abandon("ce compte n'est pas un compte démo")
         if self.broker.all_positions(self.symbol):
             raise _Abandon(f"une position est déjà ouverte sur {self.symbol}, la fermer d'abord")
         q = self.broker.quote(self.symbol)

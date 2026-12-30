@@ -32,7 +32,7 @@ src/winner_trading/
 ├── indicators.py       # SMA, EMA, RSI, ATR, Bollinger
 ├── llm/                # Contrat d'avis : contexte, avis structuré, budget et rejeu (aucun fournisseur externe)
 ├── ml/                 # Modèle maison : indicateurs, entraînement walk-forward, prévision de volatilité
-├── live/               # Moteur en direct : règle, risque, supervision, journal, broker simulé et MT5 (démo)
+├── live/               # Moteur en direct : règle, risque, supervision, journal, broker simulé et MT5
 ├── hybrid_backtest.py  # Backtest bot / IA / hybride avec sorties et surveillance
 ├── compare.py          # Comparaison des modes et valeur des sorties de l'IA
 ├── exits.py            # Règles de sortie : priorité, stop jamais élargi, avis IA filtré, anti-bascule
@@ -111,7 +111,7 @@ mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard apr
 ```
 python -m winner_trading live --broker replay --data XAUUSD_H1.csv      # rejouer l'historique
 python -m winner_trading live --broker mt5 --symbol XAUUSD --test-unique  # ordre test sur la démo, à faire d'abord
-python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # compte DÉMO seulement
+python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # moteur sur le compte connecté dans MT5
 ```
 
-Le moteur refuse de démarrer sur un compte réel. Guide complet : [docs/test-demo.md](docs/test-demo.md).
+Le moteur utilise le compte connecté dans MT5, démo ou réel, sans filtrer : à vérifier avant de lancer. Guide complet : [docs/test-demo.md](docs/test-demo.md).

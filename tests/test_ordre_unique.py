@@ -1,7 +1,6 @@
 """Test unique : déroulé complet et échecs, avec le broker simulé puis un faux module MetaTrader5."""
 
 import sys
-from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -54,10 +53,7 @@ def test_kill_present_aucun_ordre(tmp_path, capsys):
     assert b.sent == [] and "Aucun ordre envoyé" in capsys.readouterr().out
 
 
-def test_compte_reel_ou_position_existante_refuses(tmp_path):
-    b = Sim()
-    b.account = lambda: replace(SimBroker.account(b), demo=False)
-    assert launch(b, tmp_path) == 1 and b.sent == []
+def test_position_existante_refusee(tmp_path):
     b = Sim()
     SimBroker.send_order(b, OrderRequest("autre", "XAUUSD", "buy", 0.01, 3900.0))
     b.tick()
@@ -223,19 +219,20 @@ def test_commande_mt5_refus_affiche_le_code(mt5, capsys):
     assert len(mt5.requests) == 1 and "10027" in out and "Algo Trading" in out
 
 
-def test_commande_mt5_compte_reel_refuse(mt5):
-    mt5.info.trade_mode = 2
-    assert cli_live.run(CMD) == 1 and mt5.requests == []
+@pytest.mark.parametrize("mode,label", [(0, "Compte DÉMO"), (2, "Compte RÉEL")])
+def test_le_type_de_compte_est_affiche_mais_ne_bloque_pas(mt5, capsys, mode, label):
+    mt5.info.trade_mode = mode
+    assert cli_live.run(CMD) == 0 and len(mt5.requests) == 3
+    assert label in capsys.readouterr().out
 
 
 def test_changement_de_compte_apres_demarrage_bloque_les_ordres(mt5):
     b = Mt5Broker("XAUUSD")
     req = OrderRequest("x", "XAUUSD", "buy", 0.01, 3960.0)
-    for change in ({"trade_mode": 2}, {"login": 2}):
-        mt5.info = SimpleNamespace(**{"trade_mode": 0, "login": 1, **change})
-        assert b.send_order(req).status == "rejected"
-        with pytest.raises(Mt5Error):
-            b.all_positions("XAUUSD")
+    mt5.info = SimpleNamespace(trade_mode=0, login=2)
+    assert b.send_order(req).status == "rejected"
+    with pytest.raises(Mt5Error):
+        b.all_positions("XAUUSD")
     assert mt5.requests == []
 
 
