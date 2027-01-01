@@ -132,6 +132,30 @@ Or H1, 2009 à 2026, spread, glissement et frais de nuit estimés compris :
 années, le meilleur réglage afficherait 62,9 % : ce chiffre est trompeur, il ne tient pas à l'aveugle.
 La règle d'origine a été retenue en regardant toute la période : même son 53,3 % est sans doute optimiste.
 
+## Évolution : des candidates jouent en parallèle
+
+Quatre autres versions sont figées au 2 janvier 2027 et notées sur les seuls trades signalés depuis, à côté de
+la cassure en place. Elles ne passent **aucun ordre**. À lancer quand on veut, MT5 ouvert :
+
+```powershell
+python -m winner_trading evolution --broker mt5
+```
+
+La commande relit les bougies depuis la date de départ : un PC éteint ne fait rien perdre. Elle propose une
+candidate seulement avec 100 trades nouveaux, une note prudente au-dessus de 50 %, un total au moins égal à
+celui de la règle en place, et un écart net (preuve plus forte exigée car quatre candidates sont essayées).
+Elle ne change rien : le propriétaire décide.
+
+Ordre de grandeur par an, d'après l'historique : tendance 110 trades, cassures 30 à 40, cassure entraînée 13.
+Attendre donc au moins un an pour la tendance et environ trois ans pour les cassures. Rejouée sur 2004-2026 par
+fenêtres de 3 et 6 ans (39, qui se chevauchent), la procédure aurait proposé un changement une seule fois.
+
+## Informations extérieures essayées
+
+Dollar, taux, VIX, argent, vote des quatre et modèle appris, pour trier les trades de la cassure sur 2003-2026.
+Critère fixé d'avance, **aucun retenu**. Le moins mauvais, le vote, fait passer le winrate pondéré de 53,8 à
+57,0 %, mais l'écart peut être du hasard (-3,6 à +9,7 points) et le total baisse de 99 à 61 R.
+
 ## Rejouer l'historique (sans MT5)
 
 `python -m winner_trading live --broker replay --data XAUUSD_H1.csv`
