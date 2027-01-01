@@ -20,6 +20,7 @@ from pathlib import Path
 from .data import Candle, dedupe_sorted, load_csv
 from .indicators import atr, sma
 from .live.cassure import COTES, HISTORIQUE, RECUL, STOP_MIN, Reglages
+from .live.engine import EngineConfig
 from .winrate import winrate
 
 GRILLE = [Reglages(*x) for x in product((0.15, 0.25, 0.5), (2, 3), (50, 75, 100), (1.0, 1.5, 2.0, 3.0, 4.0, 6.0), (False, True))]
@@ -116,14 +117,55 @@ class Historique:
             if j == n:
                 break  # encore ouvert à la fin de l'historique
             prix = min(stop, o[j]) - gliss if b[j] <= stop else objectif
-            debut, fin = self.candles[i + 1].time, self.candles[j].time
-            nuit = 0.0
-            if f.nuit:
-                taux = TAUX.get(debut.year, TAUX_DEFAUT) + MARGE_COURTIER
-                nuit = entree * taux / 100 * (fin.date() - debut.date()).days / 365
-            out.append(Trade(i, j, debut.year, (prix - entree - nuit) / (entree - stop)))
+            r = (prix - entree - self._nuit(entree, i + 1, j)) / (entree - stop)
+            out.append(Trade(i, j, self.candles[i + 1].time.year, r))
             libre = j
         return out
+
+    def jouer_tendance(self) -> list[Trade]:
+        """Règle « tendance » du moteur avec ses réglages par défaut (vérifiée contre le replay par un test)."""
+        cfg, f = EngineConfig(), self.frais
+        o, h, b, c, a, mm, n = self.o, self.h, self.b, self.c, self.atr, self.mm[cfg.sma_period], len(self.c)
+        out, i, libre = [], cfg.history_needed - 1, 0
+        while i < n - 1:
+            if i < libre or c[i] <= mm[i]:
+                i += 1
+                continue
+            stop = depart = round(c[i] - cfg.stop_atr * a[i], 2)
+            j = i + 1
+            gliss = max(f.glissement, f.glissement_part * o[j])
+            entree = plus_haut = o[j] + max(f.spread, f.spread_part * o[j]) + gliss
+            if stop >= entree:
+                i += 1
+                continue
+            prix = None
+            while j < n:
+                if b[j] <= stop:
+                    prix, suite = min(stop, o[j]) - gliss, j
+                    break
+                plus_haut = max(plus_haut, h[j])
+                if c[j] <= mm[j]:
+                    if j + 1 < n:
+                        prix, suite, libre = o[j + 1] - gliss, j + 1, j + cfg.reentry_bars
+                    j += 1
+                    break
+                suiveur = round(plus_haut - cfg.trail_atr * a[j], 2)
+                if stop < suiveur < c[j]:
+                    stop = suiveur
+                j += 1
+            if prix is None:
+                break  # encore ouvert à la fin de l'historique
+            nuit = self._nuit(entree, i + 1, j)
+            out.append(Trade(i, j, self.candles[i + 1].time.year, (prix - entree - nuit) / (entree - depart)))
+            i = suite
+        return out
+
+    def _nuit(self, entree: float, debut: int, fin: int) -> float:
+        """Frais de nuit par once entre deux bougies."""
+        if not self.frais.nuit:
+            return 0.0
+        d, e = self.candles[debut].time, self.candles[fin].time
+        return entree * (TAUX.get(d.year, TAUX_DEFAUT) + MARGE_COURTIER) / 100 * (e.date() - d.date()).days / 365
 
 
 def entrainer(par_reglage: dict[Reglages, list[Trade]], avant: int, limite: int | None = None) -> Reglages | None:
@@ -149,15 +191,18 @@ def jouer_a_l_aveugle(hist: Historique, par_reglage: dict[Reglages, list[Trade]]
     return out
 
 
-def ecart_par_annees(a: dict[int, list[float]], b: dict[int, list[float]], tirages: int = 4000) -> tuple[float, float, float]:
-    """Écart de winrate pondéré a - b, avec son intervalle à 90 % (années tirées au sort avec remise)."""
+def ecart_par_blocs(a: dict, b: dict, niveau: float = 0.90, tirages: int = 4000) -> tuple[float, float, float]:
+    """Écart de winrate pondéré a - b et son intervalle. Blocs (années, mois) tirés au sort avec remise, mêmes clés."""
+    blocs, rng = sorted(a), random.Random(1)
+    sommes = [[sum(r for r in d[k] if r > 0) for d in (a, b)] + [sum(abs(r) for r in d[k]) for d in (a, b)] for k in blocs]
 
-    def ecart(annees) -> float:
-        return winrate([r for y in annees for r in a[y]]).pondere - winrate([r for y in annees for r in b[y]]).pondere
+    def ecart(choix) -> float:
+        ga, gb, ta, tb = map(sum, zip(*choix, strict=True))
+        return (ga / ta if ta else 0.0) - (gb / tb if tb else 0.0)
 
-    annees, rng = sorted(a), random.Random(1)
-    xs = sorted(ecart(rng.choices(annees, k=len(annees))) for _ in range(tirages))
-    return ecart(annees), xs[int(0.05 * tirages)], xs[int(0.95 * tirages)]
+    xs = sorted(ecart(rng.choices(sommes, k=len(sommes))) for _ in range(tirages))
+    bord = (1 - niveau) / 2
+    return ecart(sommes), xs[int(bord * tirages)], xs[min(int((1 - bord) * tirages), tirages - 1)]
 
 
 def par_annee(trades: Sequence[Trade]) -> dict[int, list[float]]:
@@ -191,7 +236,7 @@ def rapport(hist: Historique, premiere: int) -> str:
         w, totaux[nom] = winrate(rs), sum(rs)
         lignes.append(f"{nom:<10} winrate pondéré {w.pondere:.1%} (note prudente {w.prudent:.1%}), "
                       f"winrate simple {w.gagnants / max(w.trades, 1):.1%}, {w.trades} trades, {totaux[nom]:+.1f} R")  # fmt: skip
-    ecart, bas, haut = ecart_par_annees(a, b)
+    ecart, bas, haut = ecart_par_blocs(a, b)
     lignes.append(f"Écart de winrate pondéré : {100 * ecart:+.1f} points, entre {100 * bas:+.1f} et {100 * haut:+.1f} (9 chances sur 10)")
     if bas > 0 and totaux["Entraîné"] >= totaux["D'origine"]:
         g = entrainer(par_reglage, max(a) + 1)
