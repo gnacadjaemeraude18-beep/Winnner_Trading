@@ -1,7 +1,9 @@
 """Moteur de décision en direct, appelé une fois par bougie terminée.
 
-Règle de départ (testée en recherche, non prouvée) : acheter quand le prix est au-dessus de sa
-moyenne mobile des 200 dernières bougies, sortir quand il repasse dessous. Long seulement.
+Deux règles au choix (`EngineConfig.strategy`), testées en recherche, non prouvées, achat seulement :
+- « tendance » (défaut) : acheter quand le prix est au-dessus de sa moyenne mobile des 200 dernières
+  bougies, sortir quand il repasse dessous ;
+- « cassure » : acheter la cassure d'une résistance, stop et objectif fixes (voir `cassure.py`).
 
 Garde-fous, dans cet ordre : stop-loss obligatoire sur chaque ordre, taille déduite du risque choisi,
 moteur de risque (droit de veto), arrêt d'urgence (fichier KILL), pas de levier par défaut.
@@ -21,9 +23,13 @@ from ..data import Candle
 from ..exits import ReentryGuard, tighten_stop, trailing_stop
 from ..indicators import atr, sma
 from ..risk import AccountState, Order, RiskEngine, RiskLimits, position_size
+from .cassure import Cassure, detecter
 from .protocol import Broker, OrderRequest
+from .suivi import SuiviTrades
 
 log = logging.getLogger("winner_trading.live")
+STRATEGIES = ("tendance", "cassure")
+PREFIXE_CASSURE = "cass-"  # dans l'identifiant de l'ordre : chaque position garde les règles de sa stratégie
 
 
 @dataclass(frozen=True)
@@ -37,8 +43,12 @@ class EngineConfig:
     trail_atr: float = 6.0  # stop suiveur = plus haut - trail_atr x ATR (ne fait que monter)
     reentry_bars: int = 3
     max_exposure: float = 1.0  # 1.0 = pas de levier
+    strategy: str = "tendance"
+    target_r: float = 3.0  # objectif de la cassure, en multiple du risque
 
     def __post_init__(self):
+        if self.strategy not in STRATEGIES:
+            raise ValueError(f"stratégie inconnue : {self.strategy}")
         if not 0 < self.risk_per_trade <= self.risk_cap:
             raise ValueError(f"risque {self.risk_per_trade:.2%} hors de ]0 ; plafond {self.risk_cap:.2%}]")
         if self.trail_atr < self.stop_atr:
@@ -52,12 +62,15 @@ class EngineConfig:
 class Journal:
     """Une ligne JSON par événement, ajoutée à la suite (audit de chaque décision)."""
 
-    def __init__(self, path: str | Path | None):
+    def __init__(self, path: str | Path | None, only: tuple[str, ...] | None = None):
         self.path = Path(path) if path else None
+        self.only = only  # None = tout écrire ; sinon seulement ces événements
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def write(self, event: str, **fields) -> None:
+        if self.only is not None and event not in self.only:
+            return
         rec = {"t": datetime.now().astimezone().isoformat(timespec="seconds"), "evenement": event, **fields}
         log.info("%s %s", event, fields)
         if self.path:
@@ -82,6 +95,7 @@ class LiveEngine:
         self.risk = RiskEngine(limits or RiskLimits(max_risk_per_trade=self.cfg.risk_cap, max_exposure=self.cfg.max_exposure))
         self.journal = journal or Journal(None)
         self.kill_file = Path(kill_file) if kill_file else None
+        self.suivi = SuiviTrades(broker, self.journal, self.cfg.symbol)
         self.guard = ReentryGuard(self.cfg.reentry_bars)
         self.last_bar: datetime | None = None
         self.bar_count = 0
@@ -105,11 +119,14 @@ class LiveEngine:
         acct = self.broker.account()
         self._track_account(bar, acct.equity)
         positions = self.broker.positions(self.cfg.symbol)
+        self.suivi.actualiser(positions, bar)
 
         if self.kill_file and self.kill_file.exists():
             for p in positions:
                 self.broker.close(p.ticket, f"kill-{p.ticket}-{bar.time:%Y%m%d%H}")
+                self.suivi.motif(p.ticket, "arrêt d'urgence")
             self.running = False
+            self.suivi.actualiser(self.broker.positions(self.cfg.symbol), bar)
             self.journal.write("arret_urgence", positions_fermees=len(positions))
             return "arret"
         if len(candles) < self.cfg.history_needed:
@@ -127,14 +144,22 @@ class LiveEngine:
 
         if positions:
             return self._supervise(positions, bar, a, above)
-        if not above or not self.running or not self.guard.allowed(self.bar_count):
+        cassure = None
+        if self.cfg.strategy == "cassure":
+            cassure = detecter(candles, a)
+            if cassure is None:
+                return "nouvelle_bougie"
+            self.journal.write("cassure", heure=bar.time, niveau=round(cassure.niveau, 2), impacts=cassure.impacts)
+        elif not above:
             return "nouvelle_bougie"
-        return self._open(bar, a, acct.equity)
+        if not self.running or not self.guard.allowed(self.bar_count):
+            return "nouvelle_bougie"
+        return self._open(bar, a, acct.equity, ma, cassure)
 
     # --- ouverture -----------------------------------------------------------------------------
-    def _open(self, bar: Candle, a: float, equity: float) -> str:
+    def _open(self, bar: Candle, a: float, equity: float, ma: float, cassure: Cassure | None = None) -> str:
         entry = bar.close
-        stop = entry - self.cfg.stop_atr * a
+        stop = cassure.stop if cassure else entry - self.cfg.stop_atr * a
         qty = position_size(equity, self.cfg.risk_per_trade, entry, stop)  # onces, sans levier
         lots = self.instrument.round_lots(qty / self.instrument.contract_size)
         if lots < self.instrument.min_lot:
@@ -147,18 +172,29 @@ class LiveEngine:
         if not verdict.approved:
             self.journal.write("ordre_refuse", raison="; ".join(verdict.reasons))
             return "nouvelle_bougie"
-        req = OrderRequest(f"open-{self.cfg.symbol}-{bar.time:%Y%m%d%H%M}", self.cfg.symbol, "buy", lots, round(stop, 2))
+        target = round(entry + self.cfg.target_r * (entry - stop), 2) if cassure else None
+        cid = f"{PREFIXE_CASSURE if cassure else 'open-'}{self.cfg.symbol}-{bar.time:%Y%m%d%H%M}"
+        req = OrderRequest(cid, self.cfg.symbol, "buy", lots, round(stop, 2), target)
         res = self.broker.send_order(req)
         self.journal.write("ordre", demande=req, resultat=res)
+        if res.status == "filled":
+            contexte = {"heure": bar.time.hour, "atr": round(a, 2), "stop_atr": round((entry - stop) / a, 2),
+                        "ecart_mm200_atr": round((entry - ma) / a, 2)}  # fmt: skip
+            if cassure:
+                contexte |= {"niveau": round(cassure.niveau, 2), "impacts": cassure.impacts}
+            self.suivi.ouvrir(req, res, self.cfg.strategy, bar, contexte)
         return "ouverture" if res.status in ("filled", "duplicate") else "nouvelle_bougie"
 
     # --- supervision d'une position ouverte (à chaque bougie, jamais sans surveillance) ----------
     def _supervise(self, positions, bar: Candle, a: float, above: bool) -> str:
         acted = "nouvelle_bougie"
         for p in positions:
+            if p.client_id.startswith(PREFIXE_CASSURE):
+                continue  # stop et objectif fixes, déjà chez le courtier : rien à faire
             self.highest[p.ticket] = max(self.highest.get(p.ticket, p.entry), bar.high)
             if not above:  # sortie : le bot ferme, personne ne peut bloquer une fermeture
                 res = self.broker.close(p.ticket, f"close-{p.ticket}-{bar.time:%Y%m%d%H%M}")
+                self.suivi.motif(p.ticket, "le prix repasse sous la moyenne")
                 self.guard.record_exit(self.bar_count)
                 self.journal.write("fermeture", ticket=p.ticket, raison="le prix repasse sous la moyenne", resultat=res)
                 acted = "fermeture"

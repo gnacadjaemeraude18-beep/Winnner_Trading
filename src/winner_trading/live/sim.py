@@ -1,4 +1,4 @@
-"""Broker simulé : exécution à l'ouverture suivante, spread, glissement, stop touché dans la bougie."""
+"""Broker simulé : exécution à l'ouverture suivante, spread, glissement, stop et objectif touchés dans la bougie."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from ..costs import CostModel, Instrument
 from ..data import Candle
-from .protocol import Account, OrderRequest, OrderResult, Position, Quote
+from .protocol import Account, Closure, OrderRequest, OrderResult, Position, Quote
 
 
 class SimBroker:
@@ -25,18 +25,21 @@ class SimBroker:
 
     # --- données ------------------------------------------------------------------------------
     def feed(self, candle: Candle) -> None:
-        """Nouvelle bougie terminée : exécute les ordres en attente à son ouverture, puis les stops."""
+        """Nouvelle bougie terminée : exécute les ordres en attente à son ouverture, puis stops et objectifs."""
         self._candles.append(candle)
         pending, self._pending = self._pending, []
         for kind, ticket, req, cid in pending:
             if kind == "open" and req is not None:
                 self._fill_open(req, candle)
             elif kind == "close" and ticket in self._positions:
-                self._fill_close(ticket, candle.open - self.costs.slippage, cid, "ordre de fermeture")
+                self._fill_close(ticket, candle.open - self.costs.slippage, cid, "ordre de fermeture", "moteur")
         for ticket, pos in list(self._positions.items()):
             if pos.stop is not None and candle.low <= pos.stop:
                 price = min(pos.stop, candle.open) - self.costs.slippage  # gap : on sort à l'ouverture
-                self._fill_close(ticket, price, "", "stop touché")
+                self._fill_close(ticket, price, "", "stop touché", "stop")
+            elif pos.take_profit is not None and candle.high >= pos.take_profit:
+                # stop et objectif dans la même bougie : on compte le stop, l'ordre réel est inconnu
+                self._fill_close(ticket, pos.take_profit, "", "objectif touché", "objectif")
 
     def candles(self, symbol: str, count: int) -> list[Candle]:
         return self._candles[-count:]
@@ -84,6 +87,10 @@ class SimBroker:
         self._pending.append(("close", ticket, None, client_id))
         return self._remember(OrderResult(client_id, "filled", ticket=ticket, reason="fermeture à l'ouverture suivante"))
 
+    def closure(self, ticket: int | None, client_id: str) -> Closure | None:
+        d = next((d for d in reversed(self.closed) if d["id"] == client_id), None)
+        return Closure(d["entry"], d["exit"], d["pnl"], d["cause"], d["time"]) if d else None
+
     # --- interne ------------------------------------------------------------------------------
     def _remember(self, res: OrderResult) -> OrderResult:
         self._seen[res.client_id] = res
@@ -95,11 +102,13 @@ class SimBroker:
             return  # stop invalide au prix d'exécution : ordre annulé
         ticket = self._next
         self._next += 1
-        self._positions[ticket] = Position(ticket, req.symbol, req.side, req.lots, price, req.stop, candle.time, req.client_id)
+        self._positions[ticket] = Position(ticket, req.symbol, req.side, req.lots, price, req.stop, candle.time, req.client_id,
+                                           req.take_profit)  # fmt: skip
         self.cash -= self.costs.commission_per_lot * req.lots
 
-    def _fill_close(self, ticket: int, price: float, client_id: str, why: str) -> None:
+    def _fill_close(self, ticket: int, price: float, client_id: str, why: str, cause: str) -> None:
         pos = self._positions.pop(ticket)
         pnl = (price - pos.entry) * pos.lots * self.instrument.contract_size - self.costs.commission_per_lot * pos.lots
         self.cash += pnl
-        self.closed.append({"ticket": ticket, "entry": pos.entry, "exit": price, "pnl": pnl, "raison": why})
+        self.closed.append({"ticket": ticket, "entry": pos.entry, "exit": price, "pnl": pnl, "raison": why,
+                            "cause": cause, "id": pos.client_id, "time": self._candles[-1].time})  # fmt: skip

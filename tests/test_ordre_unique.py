@@ -186,7 +186,7 @@ class FakeMt5:
         elif "position" in r:
             self.pos = []
         else:
-            self.pos = [SimpleNamespace(ticket=77, symbol=r["symbol"], type=0, volume=r["volume"], sl=r["sl"],
+            self.pos = [SimpleNamespace(ticket=77, symbol=r["symbol"], type=0, volume=r["volume"], sl=r["sl"], tp=r["tp"],
                                         price_open=r["price"], time=0, comment=r["comment"], magic=r["magic"])]  # fmt: skip
         return SimpleNamespace(retcode=10009, comment="Request executed", order=77, price=r.get("price", 0.0))
 

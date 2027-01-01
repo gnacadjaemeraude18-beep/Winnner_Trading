@@ -112,6 +112,8 @@ mesurés (7 ans de H1, 2020-2026) : la direction à 4 h ne bat pas le hasard apr
 python -m winner_trading live --broker replay --data XAUUSD_H1.csv      # rejouer l'historique
 python -m winner_trading live --broker mt5 --symbol XAUUSD --test-unique  # ordre test sur la démo, à faire d'abord
 python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # moteur sur le compte connecté dans MT5
+python -m winner_trading live --broker mt5 --symbol XAUUSD --strategie cassure  # autre règle : cassure de résistance
+python -m winner_trading bilan                                          # bilan des trades fermés et des pertes
 ```
 
 Le moteur utilise le compte connecté dans MT5, démo ou réel, sans filtrer : à vérifier avant de lancer. Guide complet : [docs/test-demo.md](docs/test-demo.md).

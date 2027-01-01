@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from ..data import Candle
-from .protocol import Account, OrderRequest, OrderResult, Position, Quote
+from .protocol import Account, Closure, OrderRequest, OrderResult, Position, Quote
 
 RES_S_OK = 1  # code de mt5.last_error() quand le dernier appel a réussi
 AIDE_CODES = {
@@ -70,7 +70,8 @@ class Mt5Broker:
     def _position(self, p) -> Position:
         side = "buy" if p.type == self.mt5.POSITION_TYPE_BUY else "sell"
         opened = datetime.fromtimestamp(p.time, timezone.utc)
-        return Position(p.ticket, p.symbol, side, p.volume, p.price_open, p.sl or None, opened, p.comment)
+        return Position(p.ticket, p.symbol, side, p.volume, p.price_open, p.sl or None, opened, p.comment,
+                        p.tp or None)  # fmt: skip
 
     def all_positions(self, symbol: str) -> list[Position]:
         """Toutes les positions du symbole (tous `magic`). Une lecture en échec n'est jamais « aucune position »."""
@@ -141,7 +142,8 @@ class Mt5Broker:
         tick = self.mt5.symbol_info_tick(req.symbol)
         ok, res = self._send({
             "action": self.mt5.TRADE_ACTION_DEAL, "symbol": req.symbol, "volume": req.lots,
-            "type": self.mt5.ORDER_TYPE_BUY, "price": tick.ask, "sl": req.stop, "deviation": self.deviation,
+            "type": self.mt5.ORDER_TYPE_BUY, "price": tick.ask, "sl": req.stop,
+            "tp": req.take_profit or 0.0, "deviation": self.deviation,
             "magic": self.magic, "comment": req.client_id[:31], "type_time": self.mt5.ORDER_TIME_GTC,
             "type_filling": self._filling(),
         })  # fmt: skip
@@ -154,7 +156,7 @@ class Mt5Broker:
         if pos is None or (pos.stop is not None and stop < pos.stop):
             return False  # jamais élargi
         ok, _ = self._send({"action": self.mt5.TRADE_ACTION_SLTP, "symbol": self.symbol,
-                            "position": ticket, "sl": stop, "tp": 0.0})  # fmt: skip
+                            "position": ticket, "sl": stop, "tp": pos.take_profit or 0.0})  # fmt: skip
         return ok
 
     def close(self, ticket: int, client_id: str) -> OrderResult:
@@ -171,3 +173,25 @@ class Mt5Broker:
         if not ok:
             return OrderResult(client_id, "rejected", reason=f"refus MT5 : {self.last_response}")
         return OrderResult(client_id, "filled", ticket, res.price)
+
+    def closure(self, ticket: int | None, client_id: str) -> Closure | None:
+        """Lit l'historique de MT5 : seule trace d'une sortie exécutée par le courtier (stop, objectif)."""
+        if ticket is None or self._account_refusal():
+            return None
+        m = self.mt5
+        deals = m.history_deals_get(position=ticket) or ()
+        ins = [d for d in deals if d.entry == m.DEAL_ENTRY_IN]
+        outs = [d for d in deals if d.entry in (m.DEAL_ENTRY_OUT, m.DEAL_ENTRY_OUT_BY)]
+        lots, closed = sum(d.volume for d in ins), sum(d.volume for d in outs)
+        if not ins or closed < lots - 1e-9:
+            return None
+        last = max(outs, key=lambda d: d.time)
+        causes = {m.DEAL_REASON_SL: "stop", m.DEAL_REASON_TP: "objectif", m.DEAL_REASON_SO: "marge",
+                  m.DEAL_REASON_EXPERT: "moteur"}  # fmt: skip
+        return Closure(
+            entry=sum(d.price * d.volume for d in ins) / lots,
+            price=sum(d.price * d.volume for d in outs) / closed,
+            pnl=sum(d.profit + d.commission + d.swap + d.fee for d in deals),
+            cause=causes.get(last.reason, "manuel"),
+            time=datetime.fromtimestamp(last.time, timezone.utc),
+        )
