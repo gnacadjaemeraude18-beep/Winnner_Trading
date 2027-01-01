@@ -13,9 +13,11 @@ from .sim import SimBroker
 
 def run_replay(candles: list[Candle], cfg: EngineConfig, equity: float = 10_000.0, costs: CostModel | None = None,
                journal_path: str | None = None, limits=None) -> dict:  # fmt: skip
-    """Rejoue l'historique bougie par bougie avec le même moteur que le compte démo."""
+    """Rejoue l'historique bougie par bougie avec le même moteur que le compte démo.
+
+    Le journal d'un replay ne garde que les trades : c'est la référence de `winner_trading bilan`."""
     broker = SimBroker(equity, costs)
-    engine = LiveEngine(broker, cfg, journal=Journal(journal_path), limits=limits, kill_file=None)
+    engine = LiveEngine(broker, cfg, journal=Journal(journal_path, only=("trade_ouvert", "trade_ferme")), limits=limits, kill_file=None)
     curve: list[tuple[int, float]] = []
     for c in candles:
         broker.feed(c)

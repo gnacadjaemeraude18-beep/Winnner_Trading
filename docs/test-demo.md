@@ -62,6 +62,51 @@ PC ou Python s'arrête brutalement, rien ne la ferme, mais son stop reste chez l
 Si le terminal change de compte pendant que la commande tourne, plus aucun ordre ne part.
 Tout est aussi écrit dans `journal/live.jsonl`.
 
+## Choisir la stratégie
+
+`--strategie tendance` (défaut) est la règle décrite plus haut. `--strategie cassure` achète quand une bougie
+H1 clôture au-dessus d'un niveau où le prix a buté au moins deux fois, prix au-dessus de ses moyennes de
+50 et 75 bougies. Stop fixe sur la moyenne de 50, objectif à 3 fois le risque, les deux posés chez le courtier.
+
+```powershell
+python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01 --strategie cassure
+```
+
+Mesuré sur l'or H1, mai 2003 à décembre 2026, avec ce moteur (spread et glissement compris, **swap non
+compris**, 100 000 de départ, 1 % de risque au plus, arrêts sur perte désactivés) :
+
+| | Trades | Réussite | Moyenne par trade | Pire repli | Pertes de suite |
+|---|---|---|---|---|---|
+| cassure | 826 | 31 % | +0,17 R | 23,8 % | 27 |
+| tendance | 2 580 | 22 % | +0,06 R | 25,8 % | 30 |
+
+**Ce n'est pas une preuve.** Plusieurs dizaines de règles ont été essayées, et la cassure ne passe pas le
+seuil fixé d'avance. Avec les arrêts sur perte normaux, ce même replay s'arrête dès 2004 : repli de 15 %.
+En démo, le moteur cesse aussi d'ouvrir des positions à 15 % de repli, jusqu'au redémarrage.
+
+Une seule position à la fois. Après un changement de stratégie, une position de cassure garde son stop et
+son objectif. Les autres positions suivent la règle « tendance ».
+
+## Bilan : apprendre des pertes
+
+Chaque trade laisse deux lignes dans le journal, `trade_ouvert` et `trade_ferme`, y compris quand c'est le
+courtier qui ferme (stop ou objectif). Elles gardent le contexte de l'entrée, l'écart avec le prix du signal,
+la cause de sortie, le résultat et le meilleur moment du trade, en R (1 R = la somme risquée au départ).
+
+```powershell
+python -m winner_trading bilan
+```
+
+Pour comparer la démo à l'historique, créer une fois la référence, puis la donner au bilan :
+
+```powershell
+python -m winner_trading live --broker replay --data XAUUSD_H1.csv --strategie cassure --equity 100000 --sans-arret-pertes --journal journal/reference-cassure.jsonl
+python -m winner_trading bilan --reference journal/reference-cassure.jsonl
+```
+
+Le bilan ne change aucun réglage et ne donne pas de verdict avant 100 trades. Les trades ouverts avant
+cette version n'y figurent pas.
+
 ## Rejouer l'historique (sans MT5)
 
 `python -m winner_trading live --broker replay --data XAUUSD_H1.csv`

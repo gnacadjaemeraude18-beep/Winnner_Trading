@@ -42,6 +42,18 @@ class Position:
     stop: float | None
     opened_at: datetime
     client_id: str = ""
+    take_profit: float | None = None
+
+
+@dataclass(frozen=True)
+class Closure:
+    """Fin d'une position, quel que soit celui qui l'a fermée."""
+
+    entry: float
+    price: float
+    pnl: float  # frais et swap compris quand le courtier les donne
+    cause: str  # "stop" | "objectif" | "moteur" | "marge" | "manuel"
+    time: datetime
 
 
 @dataclass(frozen=True)
@@ -69,6 +81,9 @@ class Broker(Protocol):
     def send_order(self, req: OrderRequest) -> OrderResult: ...
     def modify_stop(self, ticket: int, stop: float) -> bool: ...
     def close(self, ticket: int, client_id: str) -> OrderResult: ...
+    def closure(self, ticket: int | None, client_id: str) -> Closure | None:
+        """Fin de la position ouverte par cet ordre. None : encore ouverte, inconnue ou lecture impossible."""
+        ...
 
 
 class CheckableBroker(Broker, Protocol):
