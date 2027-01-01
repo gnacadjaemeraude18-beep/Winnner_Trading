@@ -4,6 +4,7 @@ Lit le journal du moteur (événements `trade_ferme`). Ne change aucun réglage 
 Deux protections contre les fausses leçons : pas de verdict avant 100 trades, et un groupe de trades n'est
 signalé que si son écart reste net une fois compté le nombre de groupes regardés (correction de Bonferroni).
 Les résultats sont en R : 1 R = la somme risquée au départ (distance entre l'entrée et le stop).
+Winrate pondéré : gains / (gains + pertes). Au-dessus de 50 %, la règle gagne de l'argent (voir `winrate.py`).
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ import argparse
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import NormalDist, mean, median, stdev
+
+from .winrate import winrate
 
 TRADES_MIN = 100
 GROUPE_MIN = 30
@@ -35,7 +38,9 @@ def pire_serie(rs: list[float]) -> int:
 
 def resume(trades: list[dict]) -> dict:
     rs = [t["resultat_r"] for t in trades]
-    return {"n": len(rs), "reussite": sum(r > 0 for r in rs) / len(rs), "moyenne": mean(rs), "total": sum(rs),
+    w = winrate(rs)
+    return {"n": len(rs), "pondere": w.pondere, "prudent": w.prudent, "argent": winrate([t["pnl"] for t in trades]).pondere,
+            "reussite": sum(r > 0 for r in rs) / len(rs), "moyenne": mean(rs), "total": sum(rs),
             "serie": pire_serie(rs), "ecart_type": stdev(rs) if len(rs) > 1 else 0.0}  # fmt: skip
 
 
@@ -96,7 +101,9 @@ def texte(strategie: str, trades: list[dict], ref_trades: list[dict]) -> str:
     s = resume(trades)
     ref = resume(ref_trades) if ref_trades else None
     lignes = [f"=== Stratégie « {strategie} » : {s['n']} trades fermés ===".replace(" 1 trades fermés", " 1 trade fermé"), ""]
-    for nom, cle, fmt in (("Réussite", "reussite", _pct), ("Résultat moyen par trade (R)", "moyenne", _nb),
+    for nom, cle, fmt in (("Winrate simple", "reussite", _pct), ("Winrate pondéré (R)", "pondere", _pct),
+                          ("  note prudente", "prudent", _pct), ("Winrate pondéré (argent)", "argent", _pct),
+                          ("Résultat moyen par trade (R)", "moyenne", _nb),
                           ("Résultat total (R)", "total", lambda x: _nb(x, 1)),
                           ("Plus longue série de pertes", "serie", str)):  # fmt: skip
         lignes.append(f"{nom:<32}{fmt(s[cle]):>10}" + (f"   référence {fmt(ref[cle]):>8}" if ref else ""))

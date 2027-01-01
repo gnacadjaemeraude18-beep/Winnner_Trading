@@ -18,9 +18,28 @@ COTES = 3  # un sommet dépasse (ou égale) les 3 bougies de chaque côté : il 
 RECUL = 150  # ancienneté maximale d'un sommet, en bougies
 TOLERANCE_ATR = 0.25  # écart maximal entre deux sommets d'un même niveau
 IMPACTS_MIN = 2
-MM_STOP, MM_FILTRE = 50, 75
+MM_STOP = 50  # le filtre de tendance est la moyenne 1,5 fois plus longue : 75 bougies
+OBJECTIF_R = 3.0
 STOP_MIN = 0.0003  # stop à moins de 0,03 % du prix : trop serré, les frais dominent
 HISTORIQUE = RECUL + COTES + 1
+
+
+@dataclass(frozen=True)
+class Reglages:
+    """Ce que `winner_trading entrainer` a le droit de changer. Par défaut : la règle d'origine."""
+
+    tolerance: float = TOLERANCE_ATR
+    impacts: int = IMPACTS_MIN
+    mm_stop: int = MM_STOP
+    objectif_r: float = OBJECTIF_R
+    au_dessus_mm200: bool = False
+
+    @property
+    def mm_filtre(self) -> int:
+        return self.mm_stop * 3 // 2
+
+
+ORIGINE = Reglages()
 
 
 @dataclass(frozen=True)
@@ -30,13 +49,16 @@ class Cassure:
     impacts: int
 
 
-def detecter(candles: Sequence[Candle], atr: float) -> Cassure | None:
+def detecter(candles: Sequence[Candle], atr: float, reglages: Reglages = ORIGINE) -> Cassure | None:
     """Cassure à la clôture de la dernière bougie, ou None. `atr` : ATR(14) de cette bougie."""
-    if len(candles) < HISTORIQUE:
+    r = reglages
+    if len(candles) < max(HISTORIQUE, 200 if r.au_dessus_mm200 else 0):
         return None
     close, prev = candles[-1].close, candles[-2].close
-    stop = sum(c.close for c in candles[-MM_STOP:]) / MM_STOP
-    if close <= sum(c.close for c in candles[-MM_FILTRE:]) / MM_FILTRE or close - stop <= STOP_MIN * close:
+    stop = sum(c.close for c in candles[-r.mm_stop:]) / r.mm_stop
+    if close <= sum(c.close for c in candles[-r.mm_filtre:]) / r.mm_filtre or close - stop <= STOP_MIN * close:
+        return None
+    if r.au_dessus_mm200 and close <= sum(c.close for c in candles[-200:]) / 200:
         return None
     w = candles[-HISTORIQUE:]
     last = len(w) - 1
@@ -45,9 +67,9 @@ def detecter(candles: Sequence[Candle], atr: float) -> Cassure | None:
     for j in reversed(sommets):
         if not prev <= highs[j] < close:
             continue
-        groupe = [k for k in sommets if abs(highs[k] - highs[j]) <= TOLERANCE_ATR * atr]
+        groupe = [k for k in sommets if abs(highs[k] - highs[j]) <= r.tolerance * atr]
         haut = max(highs[k] for k in groupe)
         jamais_franchi = all(c.close <= haut for c in w[groupe[0] : last])
-        if len(groupe) >= IMPACTS_MIN and close > haut and jamais_franchi:
+        if len(groupe) >= r.impacts and close > haut and jamais_franchi:
             return Cassure(stop, haut, len(groupe))
     return None
