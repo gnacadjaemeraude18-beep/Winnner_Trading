@@ -114,6 +114,7 @@ python -m winner_trading live --broker mt5 --symbol XAUUSD --test-unique  # ordr
 python -m winner_trading live --broker mt5 --symbol XAUUSD --risk 0.01  # moteur sur le compte connecté dans MT5
 python -m winner_trading live --broker mt5 --symbol XAUUSD --strategie cassure  # autre règle : cassure de résistance
 python -m winner_trading bilan                                          # bilan des trades fermés et des pertes
+python -m winner_trading entrainer --data XAUUSD_H1.csv              # entraîne la cassure sur le winrate pondéré
 ```
 
 Le moteur utilise le compte connecté dans MT5, démo ou réel, sans filtrer : à vérifier avant de lancer. Guide complet : [docs/test-demo.md](docs/test-demo.md).

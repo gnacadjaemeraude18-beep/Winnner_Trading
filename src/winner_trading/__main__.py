@@ -30,6 +30,12 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         return run_bilan(argv[1:])
+    if argv and argv[0] == "entrainer":
+        from .entrainement import run as run_entrainer
+
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        return run_entrainer(argv[1:])
     setup_logging()
     logger = logging.getLogger("winner_trading")
     try:

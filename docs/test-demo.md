@@ -107,6 +107,31 @@ python -m winner_trading bilan --reference journal/reference-cassure.jsonl
 Le bilan ne change aucun réglage et ne donne pas de verdict avant 100 trades. Les trades ouverts avant
 cette version n'y figurent pas.
 
+## Winrate pondéré et entraînement
+
+Winrate pondéré = gains / (gains + pertes) : chaque trade compte pour ce qu'il a rapporté ou coûté. Au-dessus
+de 50 %, on gagne de l'argent. La **note prudente** retire une marge d'erreur, grande avec peu de trades. Le
+bilan affiche les deux.
+
+```powershell
+python -m winner_trading entrainer --data XAUUSD_H1.csv
+```
+
+La commande essaie 216 réglages de la cassure. Pour chaque année, elle choisit le meilleur sur les années
+d'avant, puis joue l'année avec. Elle ne retient l'entraînement que s'il fait nettement mieux que la règle
+d'origine sur ces années jamais vues. Elle ne change aucun réglage du moteur.
+
+Or H1, 2009 à 2026, spread, glissement et frais de nuit estimés compris :
+
+| | Trades | Winrate simple | Winrate pondéré | Note prudente | Total |
+|---|---|---|---|---|---|
+| règle d'origine | 606 | 30,2 % | 53,3 % | 50,4 % | +62,0 R |
+| réglages entraînés | 233 | 24,9 % | 56,5 % | 51,6 % | +56,9 R |
+
+Écart : +3,2 points, mais entre -2,6 et +8,4 avec 9 chances sur 10. **Non retenu.** Choisi et noté sur les mêmes
+années, le meilleur réglage afficherait 62,9 % : ce chiffre est trompeur, il ne tient pas à l'aveugle.
+La règle d'origine a été retenue en regardant toute la période : même son 53,3 % est sans doute optimiste.
+
 ## Rejouer l'historique (sans MT5)
 
 `python -m winner_trading live --broker replay --data XAUUSD_H1.csv`
